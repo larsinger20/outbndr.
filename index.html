@@ -824,8 +824,11 @@ function softDel(ids, run, back) { flushUndo(); const u = undoP = { ids: new Set
   document.querySelector('.toast')?.remove(); clearTimeout(toastT); const d = document.createElement('div'); d.className = 'toast un'; d.setAttribute('role', 'status'); d.innerHTML = '<span>Gelöscht</span><button type="button">Rückgängig</button>'; document.body.append(d);
   d.querySelector('button').addEventListener('click', () => { if (undoP !== u) return; undoP = null; clearTimeout(u.t); d.remove(); back(); flipNext = true; draw(true); }); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushUndo(); }); addEventListener('pagehide', flushUndo);
-function toast(t) { flushUndo(); document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d);
-  clearTimeout(toastT); toastT = setTimeout(() => d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => d.remove(), 2200); }
+// undo: Meldung mit „Rückgängig“ (5 s), für Änderungen, die sich einfach zurückschreiben lassen (z. B. Erledigt)
+function toast(t, undo) { flushUndo(); document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (undo ? ' un' : ''); d.setAttribute('role', 'status');
+  if (undo) { d.innerHTML = '<span></span><button type="button">Rückgängig</button>'; d.firstChild.textContent = t; d.querySelector('button').addEventListener('click', () => { if (!d.isConnected) return; clearTimeout(toastT); d.remove(); undo(); }); } else d.textContent = t;
+  document.body.append(d);
+  clearTimeout(toastT); toastT = setTimeout(() => d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => d.remove(), undo ? 5000 : 2200); }
 function ask({ t, m = '', ok = 'OK', no = 'Abbrechen', danger = false, one = false }) {
   if (document.querySelector('.dlg:not(.out)')) return Promise.resolve(false);   // nie zwei Nachfragen übereinander
   return new Promise(res => {
@@ -1978,7 +1981,7 @@ function segMove(btn) { const s = btn.closest('.seg2'), ind = s.querySelector('.
 
 /* ---------- Vorschläge speichern, mitmachen, kommentieren ---------- */
 // Ohne Netz bestätigt die Datenbank erst, wenn wieder Netz da ist: Meldung dann sofort zeigen und sagen, dass es später rausgeht
-async function wrote(p, msg) { if (offline()) { toast(msg + ' · geht raus, sobald wieder Netz da ist'); await p; return; } await p; toast(msg); }
+async function wrote(p, msg, undo) { if (offline()) { toast(msg + ' · geht raus, sobald wieder Netz da ist', undo); await p; return; } await p; toast(msg, undo); }
 const goneMsg = () => { document.activeElement?.blur?.(); toast('Den Vorschlag gibt es nicht mehr'); draw(true); };
 const alive = id => T && T.acts && T.acts.some(a => a.id === id);
 async function saveAct() { const f = F; if (!f) return; const title = f.title.trim(); f.err = ''; if (!title) { f.err = f.cat === 'food' ? 'Bitte schreib, was es zu essen gibt.' : 'Bitte schreib, was ansteht.'; draw(true); return; }
@@ -2005,8 +2008,10 @@ async function delAct(id) { const a = T.acts.find(x => x.id === id); if (!a) ret
   softDel([id], async () => { await deleteDoc(tdoc(t.id, 'acts', id)); cmOpen.delete(id); await Promise.all(sig.map(s => deleteDoc(tdoc(t.id, 'signups', id + '_' + s.pid)).catch(() => {}))); },
     () => { if (T === t && !t.acts.some(x => x.id === id)) t.acts.push(a); }); }
 async function setDone(id, on) { const a = T.acts.find(x => x.id === id); if (!a) return;
-  if (on && !await ask({ t: `„${a.title}“ als erledigt markieren?`, m: 'Der Vorschlag wandert für alle nach unten zu „Erledigt“.', ok: 'Erledigt' })) return; if (!alive(id)) return goneMsg();
-  try { await wrote(updateDoc(tdoc(T.id, 'acts', id), on ? { done: Date.now(), dby: T.me } : { done: deleteField(), dby: deleteField() }), on ? 'Erledigt' : 'Wieder offen'); if (!on) setTimeout(() => goToCard(id), 60); } catch (e) { console.error(e); toast(FAIL); } }
+  if (!alive(id)) return goneMsg();   // ohne Nachfrage, dafür mit „Rückgängig“ (Wunsch Lars 7.12.2026)
+  const t = T, undo = on ? () => { if (T === t && alive(id)) { flipNext = true; updateDoc(tdoc(t.id, 'acts', id), { done: deleteField(), dby: deleteField() }).catch(e => { console.error(e); toast(FAIL); }); } } : null;
+  flipNext = true;
+  try { await wrote(updateDoc(tdoc(T.id, 'acts', id), on ? { done: Date.now(), dby: T.me } : { done: deleteField(), dby: deleteField() }), on ? 'Erledigt' : 'Wieder offen', undo); if (!on) setTimeout(() => goToCard(id), 60); } catch (e) { console.error(e); toast(FAIL); } }
 async function saveRes() { const r = Rv; if (!r) return; const p = parseInt(r.p, 10);
   r.err = ''; if (!r.t && !(p > 0)) { r.err = 'Bitte Uhrzeit oder Personen eintragen.'; return draw(true); } if (r.p && !(p > 0 && p < 100)) { r.err = 'Bei Personen bitte eine Zahl von 1 bis 99 eintragen.'; return draw(true); }
   Rv = null; shut(`#app [data-id="${r.id}"] .rvw`, null, () => draw(true)); if (!alive(r.id)) return goneMsg();
