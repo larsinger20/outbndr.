@@ -489,6 +489,7 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .krow.bk{align-items:flex-start;padding:12px 0}
 .sumc{display:block;width:100%;text-align:center;margin-bottom:14px;padding:16px 18px 14px;color:inherit;font:inherit}.sumc .sumo{margin:4px 0 0;font-size:15px;color:var(--org);font-weight:600}.sumc .sml{display:flex;justify-content:center;align-items:center;gap:2px;margin-top:10px;padding-top:12px;border-top:.5px solid var(--bd);font-size:15px;font-weight:600;color:var(--ac)}.sumc .sml .chv{width:14px;height:14px}
 .sumt{padding:16px 18px;margin:18px 0 8px}.sumt .bl{padding:6px 0}.sumt .bl:first-child{font-size:19px}.sumt .bl:first-child b{flex:1}.sumt .bl span:first-child{flex:1;color:var(--mu)}.sumt .bl+.bl{border-top:.5px solid var(--bd)}.sumt .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.krow .dots.kd{align-self:flex-start;margin:-4px -6px 0 -2px}.krow.bk .bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow.bk .bl b{flex:1 1 0;min-width:min-content}.krow.bk .bl .amt{margin-left:auto}
 .bl{display:flex;align-items:baseline;gap:10px}.krow .bl b{flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;hyphens:manual}.bl .amt{flex:none}
 @media (max-width:350px){.bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow .bl b{flex:1 1 0;min-width:min-content}.bl .amt{font-size:15px;margin-left:auto}}
 .krow small.bn{white-space:pre-wrap}
@@ -1278,7 +1279,7 @@ function homeHTML() { const l = LS.get();
     else h += `<div class="card"><div class="empty"><b>Noch keine Reise</b>${APP && IOS ? 'Plan eine neue Reise oder füg den Einladungs-Link ein, den du bekommen hast. Schon Reisen in Safari? Dort auf der Startseite „Reisen kopieren“ tippen und hier einfügen.' : 'Plan eine neue Reise oder öffne den Einladungs-Link, den du bekommen hast.'}</div></div>`;
     if (IOSWEB && !store.get('outbndr.apphide', false)) { h = h.replace('</p></div>', '</p></div>' + appCardHTML('home')); if (l.length) setTimeout(prepCarry, 0); }
     h += `<div class="btns"><button class="btn lq" type="button" data-a="new">${SY.plus}<span>Reise planen</span><span class="gl"></span></button>`;
-    h += pasteOpen ? `</div><div class="form" style="margin-top:14px"><label class="fl" for="pl">Einladungs-Link</label><input class="fi" id="pl" data-k="paste" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Link hier einfügen" value="${esc(pasteVal)}">${pasteErr ? `<p class="err">${esc(pasteErr)}</p>` : ''}<div class="btns two"><button class="btn g s" type="button" data-a="pasteX">Abbrechen</button><button class="btn s" type="button" data-a="pasteGo">Öffnen</button></div></div>`
+    h += pasteOpen ? `</div><div class="form" id="pform" style="margin-top:14px"><label class="fl" for="pl">Einladungs-Link</label><input class="fi" id="pl" data-k="paste" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Link hier einfügen" value="${esc(pasteVal)}">${pasteErr ? `<p class="err">${esc(pasteErr)}</p>` : ''}<div class="btns two"><button class="btn g s" type="button" data-a="pasteX">Abbrechen</button><button class="btn s" type="button" data-a="pasteGo">Öffnen</button></div></div>`
       : `<button class="btn g lq" type="button" data-a="paste">${SY.link}<span>${APP ? 'Link einfügen' : 'Einladungs-Link einfügen'}</span><span class="gl"></span></button></div>`;
   }
   return h; }
@@ -1440,7 +1441,7 @@ function tourSteps() { const a = areas(), names = TABS.map(x => x[1]), list = na
   return [
     ['#app [data-a=infopage], #app .navrow, #app .hinfo', SY.pin, 'Wetter', 'Oben auf jedem Reiter: das Wetter am Ziel. Antippen zeigt die Vorhersage für alle Ziele.'],
     ['#tbar', tabSvg('act'), TABS.length > 1 ? TABS.length + ' Bereiche' : 'Aktivitäten', `Unten wechselst du zwischen ${esc(list)}.${a.plan ? ' „Ablauf“ zeigt die Reise nach Tagen, mit Buchungen und allem, wobei du dabei bist.' : ''}`],
-    ...(a.book ? [['#trow .tab[data-t=book]', tabSvg('book'), 'Buchungen und Ausgaben', a.cost ? 'Unter Buchungen steht, was gebucht ist und was die Reise kostet. Unter Ausgaben rechnet outbndr aus, wer wem Geld schuldet.' : 'Unter Buchungen steht, was gebucht ist und was die Reise kostet.']] : []),
+    ...(a.book ? [['#trow .tab[data-t=book]', tabSvg('book'), a.cost ? 'Buchungen und Ausgaben' : 'Buchungen', a.cost ? 'Unter Buchungen steht, was gebucht ist und was die Reise kostet. Unter Ausgaben rechnet outbndr aus, wer wem Geld schuldet.' : 'Unter Buchungen steht, was gebucht ist und was die Reise kostet.']] : []),
     ['#app [data-a=add], #fab:not([hidden])', SY.plus, 'Selbst vorschlagen', 'Hier schlägst du eine Aktivität vor. Unter Essen geht das genauso mit Koch- und Restaurant-Ideen.'],
     ['#app .card[data-id]:not(.done) [data-a=go]', SY.join, 'Mitmachen', 'Mit „Ich bin dabei“ trägst du dich ein, beim Essen stimmst du mit dem Daumen ab. Nochmal tippen nimmt es zurück.'],
     ['#app .card[data-id] .dots', `<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>`, 'Mehr zu jedem Vorschlag', 'Über ⋯ schreibst du Kommentare, trägst eine Reservierung oder eine Ausgabe ein und hakst Erledigtes ab.'],
@@ -1631,7 +1632,7 @@ function costHTML() { const list = COSTS(), b = balances(), tr = settle(b), mine
   h += '</div>';
   h += `<p class="sec">Alle Ausgaben</p><div class="rows">` + list.map(c => { const pay = c.kind === 'pay', ed = canEditCost(c), chgRaw = !!c.ets && c.eby !== T.me && (c.for || []).includes(T.me) && (c.ets || 0) > base() && !seen(c.id + ':' + c.ets), nwc = isNewCost(c) || (shownNew.has(c.id) && !chgRaw), chg = !nwc && (chgRaw || shownNew.has(c.id + ':' + c.ets)), sk = isNewCost(c) ? c.id : chgRaw ? c.id + ':' + c.ets : '';
     const inner = `${ava(P(c.by))}<span class="gr"><b>${pay ? esc(nm(c.by) + ' → ' + nm((c.for || [])[0])) : esc(c.title)}${nwc ? '<span class="nw">Neu</span>' : chg ? '<span class="nw">Geändert</span>' : ''}</b><small>${esc(pay ? 'Ausgleich' : nm(c.by) + ' · ' + (shOf(c) ? 'aufgeteilt' + ((c.for || []).includes(T.me) ? ', du ' + eur(c.sh[T.me]) : '') : forText(c.for || [])))} · ${esc(fmt(D(cDay(c)), { day: '2-digit', month: '2-digit' }))}</small></span><span class="amt">${eur(c.amt)}</span>`;
-    return ed ? `<button class="krow" type="button" data-a="cedit" data-cid="${esc(c.id)}"${sk ? ` data-seen="1" data-sid2="${esc(sk)}"` : ''}>${inner}</button>` : `<div class="krow" data-cid="${esc(c.id)}"${sk ? ` data-seen="1" data-sid2="${esc(sk)}"` : ''}>${inner}${canDelCost(c) ? `<button class="cmx" type="button" data-a="cdel" data-cid="${esc(c.id)}" aria-label="Löschen">${SY.x}</button>` : ''}</div>`; }).join('') + '</div>';
+    return `<div class="krow" data-cid="${esc(c.id)}"${sk ? ` data-seen="1" data-sid2="${esc(sk)}"` : ''}>${inner}${ed || canDelCost(c) ? `<button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(c.title || 'Ausgleich')}" data-menu="cost">${DOTS}<span class="gl"></span></button>` : ''}</div>`; }).join('') + '</div>';
   if (areas().book) h += `<p class="hint">Hier steht, wer was bezahlt hat und wer wem Geld schuldet. Was die ganze Reise kostet, mit Flügen und Unterkünften, steht in der Übersicht.</p><button class="txb" type="button" data-a="sumpage" style="margin:0 4px">Was kostet die Reise?${CHR}</button>`;
   return h; }
 // Hinweis unter „Für wen?“: gleicher Anteil bzw. wie viel bei eigenen Beträgen noch offen ist
@@ -1803,10 +1804,10 @@ $('app').addEventListener('click', async e => {
   const wk = e.target.closest('[data-wkind]'); if (wk) { Wz.travel = Wz.travel === wk.dataset.wkind ? '' : wk.dataset.wkind; draw(true); return; }
   const lk = e.target.closest('[data-lkind]'); if (lk && Ed && Ed.d) { Ed.d.kind = lk.dataset.lkind; draw(true); return; }
   const lw = e.target.closest('[data-lwho]'); if (lw && Ed && Ed.d) { const w = Ed.d.who = Ed.d.who || [], i = w.indexOf(lw.dataset.lwho); i >= 0 ? w.splice(i, 1) : w.push(lw.dataset.lwho); draw(true); return; }
-  const kd = e.target.closest('[data-kind]'); if (kd && F) { F.kind = F.kind === kd.dataset.kind ? '' : kd.dataset.kind; draw(true); return; }
-  const bk = e.target.closest('[data-bkind]'); if (bk && Bf) { Bf.kind = bk.dataset.bkind; Bf.err = ''; draw(true); return; }
+  const kd = e.target.closest('[data-kind]'); if (kd && F) return morph('#form', () => { F.kind = F.kind === kd.dataset.kind ? '' : kd.dataset.kind; draw(true); });
+  const bk = e.target.closest('[data-bkind]'); if (bk && Bf) { if (Bf.kind === bk.dataset.bkind) return; return morph('#bform', () => { Bf.kind = bk.dataset.bkind; Bf.err = ''; draw(true); }); }
   const bs = e.target.closest('[data-bsw]'); if (bs && Bf) { const k = bs.dataset.bsw; Bf[k] = !Bf[k]; swSlide(bs, Bf[k]); return; }
-  const cf = e.target.closest('[data-cfor]'); if (cf && Cf) { const i = Cf.for.indexOf(cf.dataset.cfor); i >= 0 ? Cf.for.splice(i, 1) : Cf.for.push(cf.dataset.cfor); draw(true); return; }
+  const cf = e.target.closest('[data-cfor]'); if (cf && Cf) return morph('#cform', () => { const i = Cf.for.indexOf(cf.dataset.cfor); i >= 0 ? Cf.for.splice(i, 1) : Cf.for.push(cf.dataset.cfor); draw(true); });
   const is = e.target.closest('[data-iseg]'); if (is) { if (infoSeg !== is.dataset.iseg) segSwitch(is, () => { infoSeg = is.dataset.iseg; }); return; }
   const ps = e.target.closest('[data-pseg]'); if (ps) { if (planF !== ps.dataset.pseg) segSwitch(ps, () => { planF = ps.dataset.pseg; }, true); return; }
   const fs = e.target.closest('[data-fseg]'); if (fs) { if (foodView !== fs.dataset.fseg) segSwitch(fs, () => { foodView = fs.dataset.fseg; F = null; }); return; }
@@ -1816,11 +1817,11 @@ $('app').addEventListener('click', async e => {
   if (a === 'open') return go('#/r/' + id);
   if (a === 'new') { if (Wz && Wz.t) Wz = null; return go('#/neu'); }   // angefangener Entwurf bleibt (bis zum Neuladen)
   if (a === 'paste') { if (APP && navigator.clipboard && navigator.clipboard.readText) { try { const t = await navigator.clipboard.readText(); if (parseInvite(t) || parseCarry(t)) { pasteVal = t; return pasteGo(); } } catch (e) {} }
-    pasteOpen = true; draw(true); $('pl')?.focus(); return; }
-  if (a === 'apphide') { store.set('outbndr.apphide', true); return draw(true); }
+    pasteOpen = true; draw(true); $('pl')?.focus(); openAnim('#pform'); return; }
+  if (a === 'apphide') return shut('#app .appc', null, () => { store.set('outbndr.apphide', true); draw(true); });
   if (a === 'carry') return copyCarry();
   if (a === 'copyinv') return copy(location.href, 'Kopiert. Jetzt outbndr zum Home-Bildschirm hinzufügen.');
-  if (a === 'pasteX') { pasteOpen = false; pasteVal = ''; pasteErr = ''; return draw(true); }
+  if (a === 'pasteX') { document.activeElement?.blur?.(); return shut('#pform', null, () => { pasteOpen = false; pasteVal = ''; pasteErr = ''; draw(true); }); }
   if (a === 'pasteGo') return pasteGo();
   if (a === 'wnext') return wizNext();
   if (a === 'wskip') return wizSkip();
@@ -1870,19 +1871,19 @@ $('app').addEventListener('click', async e => {
   if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people) }; draw(true); openForm('#cform', '#ct'); return; }
   if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform'); return; }
   if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }); }
-  if (a === 'call') { Cf.for = Cf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); return draw(true); }
+  if (a === 'call') return morph('#cform', () => { Cf.for = Cf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
   if (a === 'csave') return saveCost();
-  if (a === 'cown') { Cf.own = !Cf.own; Cf.err = ''; return draw(true); }
-  if (a === 'cedit') { const c = T.costs.find(x => x.id === b.dataset.cid); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); Cf = { id: c.id, t: c.title, amt: (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {} }; draw(true); openForm('#cform'); return; }
+  if (a === 'cown') return morph('#cform', () => { Cf.own = !Cf.own; Cf.err = ''; draw(true); });
+  if (a === 'cedit') return editCost(b.dataset.cid);
   if (a === 'cdel') return delCost(b.dataset.cid);
   // Buchungen
   if (a === 'badd') { Bf = { kind: 'flug', title: '', d1: '', d2: '', t1: '', t2: '', from: '', to: '', amt: '', ok: true, paid: true, note: '' }; draw(true); openForm('#bform', '#bt'); return; }
   if (a === 'bx') { if (!await keepOrDrop(Bf)) return; return closeForm('#bform', () => { Bf = null; }); }
   if (a === 'bsave') return saveBook();
-  if (a === 'bedit') { const x = T.books.find(y => y.id === b.dataset.bid); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '', addr: x.addr || '', link: x.link || '', ...(typeof x.lat === 'number' ? { lat: x.lat, lng: x.lng } : {}) }; draw(true); openForm('#bform'); return; }
+  if (a === 'bedit') return editBook(b.dataset.bid);
   if (a === 'bdel') return delBook(b.dataset.bid);
   if (a === 'tocost') return select('cost');
-  if (a === 'bseec') { const cid = b.dataset.cid; Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); tabSw = true; draw(true); const el = document.querySelector(`#app [data-cid="${CSS.escape(cid)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); } else scrollTo(0, 0); return; }
+  if (a === 'bseec') return seeCost(b.dataset.cid);
   if (a === 'tobook') return select('book');
   if (a === 'tobook2') { tab = 'book'; return go('#/r/' + T.id); }
   if (a === 'bcost') { const f = Bf, amt = parseAmt(f.amt); Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: f.title.trim(), amt: amt > 0 ? (amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: f.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); return; }
@@ -1921,6 +1922,9 @@ function openAnim(el, chev) { el = q(el); turn(chev, true); if (!el || calm()) r
   const a = el.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: MO.dur(h), easing: MO.on }); a.onfinish = a.oncancel = () => { el.style.overflow = ''; slideDone(); }; }
 function shut(el, chev, then) { el = q(el); turn(chev, false); if (!el || calm()) return then(); const h = el.offsetHeight; el.style.overflow = 'hidden'; slides++;
   const a = el.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: MO.dur(h) * .7, easing: MO.off, fill: 'forwards' }); a.onfinish = a.oncancel = () => { slides = Math.max(0, slides - 1); then(); }; }
+// Inhalt eines offenen Formulars ändert sich (andere Art, eigene Beträge …): Höhe gleitet wie beim Aufklappen, nichts springt
+function morph(sel, apply) { const el0 = q(sel), h0 = el0 ? el0.offsetHeight : 0; apply(); const el = q(sel); if (!el || !el0 || calm()) return; const h1 = el.offsetHeight; if (Math.abs(h1 - h0) < 2) return;
+  el.style.overflow = 'hidden'; slides++; const a = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: MO.dur(Math.abs(h1 - h0)), easing: h1 > h0 ? MO.on : MO.off }); a.onfinish = a.oncancel = () => { el.style.overflow = ''; slideDone(); }; }
 function turn(chev, open) { const c = q(chev); if (!c || calm()) return; c.animate([{ rotate: open ? '0deg' : '180deg' }, { rotate: open ? '180deg' : '0deg' }], { duration: open ? 360 : 280, easing: MO.on, fill: open ? 'none' : 'forwards' }); }
 // Aufklapp-Zeile: offen → zu gleiten und dann neu zeichnen; zu → zeichnen und auf gleiten
 function foldRow(isOpen, set, body, chev) { if (isOpen) shut(body, chev, () => { set(false); draw(true); }); else { set(true); draw(true); openAnim(body, chev); } }
@@ -2071,7 +2075,7 @@ function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length, co
   if (!list.length) return h + `<div class="card"><div class="empty"><b>Noch keine Buchungen</b>Trag Flüge, Unterkünfte und Transfers ein. outbndr zählt zusammen, was die Reise kostet und was noch offen ist.${cost ? ' Wer wem Geld schuldet, rechnet „Ausgaben“ aus.' : ''}</div></div>`;
   h += sumCard();
   const row = b => { const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && ['o', 'Noch nicht gebucht'], b.paid === false && ['o', 'Noch nicht bezahlt'], bCost(b) && ['', 'In Ausgaben']].filter(Boolean);
-    return `<button class="krow bk" type="button" data-a="bedit" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(([c, t]) => `<i class="${c}">${t}</i>`).join('')}</span>` : ''}</span></button>`; };
+    return `<div class="krow bk" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(([c, t]) => `<i class="${c}">${t}</i>`).join('')}</span>` : ''}</span><button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(b.title)}" data-menu="book">${DOTS}<span class="gl"></span></button></div>`; };
   h += `<p class="sec">Alle Buchungen</p><div class="rows">${bookOrder(list).map(row).join('')}</div>`;
   return h; }
 function bookForm() { const f = Bf, k = f.kind, hotel = k === 'hotel', ride = k === 'flug' || k === 'trans', inp = (id, fld, lab, at = '') => `<div><label class="fl" for="${id}">${lab}</label><input class="fi" id="${id}" data-k="${id}" data-o="bf" data-f="${fld}" value="${esc(f[fld] || '')}" ${at}></div>`;
@@ -2120,6 +2124,12 @@ async function migrate(t) { const i = t.info, L = legacy(i); if (t.mig || (!L.le
   b.update(tdoc(t.id), { travel: [], stops: (i.stops || []).map(x => { const o = { ...x }; delete o.stay; return o; }) });
   try { await b.commit(); } catch (e) { console.warn('Übernahme in Buchungen später', e); } }   // ohne Regeln v7 klappt es nicht: dann bleibt alles, wie es war, und Reise-Info zeigt die alten Einträge
 
+// Bearbeiten/Ansehen aus Formular-Knopf und aus dem ⋯-Menü (Antippen der Zeile tut nichts, wie bei Vorschlägen; Wunsch Lars 7.12.2026)
+function editCost(id) { const c = T.costs.find(x => x.id === id); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); Cf = { id: c.id, t: c.title, amt: (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {} }; draw(true); openForm('#cform'); return; }
+function editBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '', addr: x.addr || '', link: x.link || '', ...(typeof x.lat === 'number' ? { lat: x.lat, lng: x.lng } : {}) }; draw(true); openForm('#bform'); return; }
+function seeCost(cid) { Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); tabSw = true; draw(true); const el = document.querySelector(`#app [data-cid="${CSS.escape(cid)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); } else scrollTo(0, 0); return; }
+function bookToCost(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: x.title, amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: x.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); }
+async function setBook(id, d, msg) { if (!T.books.some(y => y.id === id)) return toast('Die Buchung gibt es nicht mehr'); try { await wrote(updateDoc(tdoc(T.id, 'books', id), { ...d, ets: Date.now(), eby: T.me }), msg); } catch (e) { console.error(e); toast(FAIL); } }
 /* ---------- Was kostet die Reise? Buchungen + Ausgaben aus „Ausgaben“ (Wunsch Lars 7.12.2026) ----------
    Ausgaben, die aus einer Buchung entstanden sind (Buchung.cid), zählen nur einmal: als Buchung. Überweisungen sind keine Kosten. */
 const partOf = (c, u) => { const f = (c.for || []).filter(Boolean); if (!f.includes(u)) return 0; const sh = shOf(c); if (sh) return sh[u];
@@ -2250,6 +2260,13 @@ function menuFor(btn) { const k = btn.dataset.menu;
     g[1].push(a.done ? [MP.back, 'Wieder offen', () => setDone(id, false)] : [MP.done, 'Als erledigt markieren', () => setDone(id, true)]);
     if (canEdit(a)) g.push([[MP.del, 'Löschen', () => delAct(id), 'dg']]);
     return g; }
+  if (k === 'book') { const id = btn.closest('[data-bid]').dataset.bid, x = T.books.find(y => y.id === id); if (!x) return null; const c = bCost(x), g = [[[MP.edit, 'Bearbeiten', () => editBook(id)]], []];
+    if (x.ok === false) g[1].push([MP.done, 'Als gebucht markieren', () => setBook(id, { ok: true }, 'Gebucht')]);
+    g[1].push(x.paid === false ? [MP.done, 'Als bezahlt markieren', () => setBook(id, { paid: true }, 'Bezahlt')] : [MP.back, 'Doch noch nicht bezahlt', () => setBook(id, { paid: false }, 'Gespeichert')]);
+    if (areas().cost) g[1].push(c ? [MP.euro, 'In Ausgaben ansehen', () => seeCost(c.id)] : [MP.euro, 'Als Ausgabe eintragen', () => bookToCost(id)]);
+    g.push([[MP.del, 'Löschen', () => delBook(id), 'dg']]); return g; }
+  if (k === 'cost') { const id = btn.closest('[data-cid]').dataset.cid, c = T.costs.find(y => y.id === id); if (!c) return null; const g = [];
+    if (canEditCost(c)) g.push([[MP.edit, 'Bearbeiten', () => editCost(id)]]); if (canDelCost(c)) g.push([[MP.del, 'Löschen', () => delCost(id), 'dg']]); return g.length ? g : null; }
   if (k === 'sort') { const food = tab === 'food', key = food ? 'food' : 'act', cur = sortOf(food), pick = v => () => { if (cur === v) return; const sn = flipSnap(); sortF[key] = v; draw(true); flipPlay(sn); };
     return [(food ? ['top', 'new', 'date'] : ['new', 'date']).map(v => [cur === v ? '<path d="M5 12.5l4.2 4.2L19 7"/>' : '', SORTN[v], pick(v)])]; }
   if (k === 'stop') { const pick = v => () => { if (stopF === v) return; const sn = flipSnap(); stopF = v; draw(true); flipPlay(sn); }, ck = v => stopF === v ? '<path d="M5 12.5l4.2 4.2L19 7"/>' : '';
