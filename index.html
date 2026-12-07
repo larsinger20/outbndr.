@@ -488,7 +488,7 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .bic.o svg{stroke:var(--org)}
 .krow.bk{align-items:flex-start;padding:12px 0}
 .bl{display:flex;align-items:baseline;gap:10px}.krow .bl b{flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;hyphens:manual}.bl .amt{flex:none}
-@media (max-width:350px){.bl .amt{font-size:15px}}
+@media (max-width:350px){.bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow .bl b{flex:1 1 0;min-width:min-content}.bl .amt{font-size:15px;margin-left:auto}}
 .krow small.bn{white-space:pre-wrap}
 .btg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.btg i{font-style:normal;font-size:12px;font-weight:600;color:var(--ac);background:var(--fill);border-radius:999px;padding:3px 9px}.btg i.o{color:var(--org)}
 .txb .chv{width:7px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;vertical-align:-1px;opacity:1}
@@ -1323,6 +1323,7 @@ function infoParts() { const st = stops(), stays = st.filter(s => s.stay && (s.s
 // Auf der Reiseseite: eine Zeile mit Pfeil (wie in den Einstellungen), die zur Reise-Info führt
 function infoHTML() { const { st, geo, stays, tr } = infoParts();
   if (LAY !== 'A') { if (!geo.length && !stays.length && !tr.length) return isAdmin() && !st.length ? `<button class="hinfo lq" type="button" data-a="edit">${SY.pin}<span>Ziel ergänzen</span>${CHR}<span class="gl"></span></button>` : '';
+    if (geo.length && !stays.length && !tr.length && T.info.to && today() > T.info.to) return '';   // nach der Reise: Wetter am Ziel hilft nicht mehr
     let w = null; if (geo.length) { w = wxFor(geo[0]).cur; }   // links Wetter jetzt, rechts grau „Wetter ›“
     const lbl = geo.length ? 'Wetter' : 'Unterkunft und Anreise';
     return `<button class="hinfo lq" type="button" data-a="infopage">${w ? `<b>${wxIcon(w.c, '')}${esc(w.t)}°</b><span>${lbl}</span>` : `${SY.pin}<span>${lbl}</span>`}${CHR}<span class="gl"></span></button>`; }
@@ -1659,6 +1660,8 @@ function planHTML() { const by = sigBy(), days = tripDays(T.info), mineAct = a =
   const ti = a => a.time ? TIMES.indexOf(a.time) : 9, E = [];
   acts.forEach(a => E.push({ a, day: a.day || '', s: ti(a), t: a.title }));
   bookDays(books).forEach(([k, l]) => { let prev = 0; l.forEach((b, i) => { prev = Math.max(prev, bSlot(b)); E.push({ b, day: k, s: prev - .4 + i * .001, t: b.title }); }); });
+  { const td0 = today(); if (DAY_OK(T.info.from) && td0 >= T.info.from && td0 <= (T.info.to || T.info.from))   // unterwegs: heute auch die Unterkunft, in der man gerade ist (nicht nur am Anreisetag)
+      books.filter(b => bkOf(b) === 'hotel' && DAY_OK(b.d1) && DAY_OK(b.d2) && b.d1 < td0 && td0 < b.d2).forEach(b => E.push({ b, day: td0, s: 9.5, t: b.title, stay: 1 })); }
   const groups = {}; E.forEach(e => (groups[e.day] = groups[e.day] || []).push(e));
   const keys = Object.keys(groups).sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b)), ord = l => l.sort((x, y) => x.s - y.s || (x.t > y.t ? 1 : -1));
   // Zeitstrahl (von Lars gewählt 16.11.2026, Variante A): oben „Als Nächstes“, darunter die Tage als Kalenderblätter an einer Linie, Flexibles am Ende
@@ -1666,12 +1669,12 @@ function planHTML() { const by = sigBy(), days = tripDays(T.info), mineAct = a =
   const rel = k => { const n = dd(k); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n > 1 ? 'in ' + n + ' Tagen' : n === -1 ? 'Gestern' : 'vor ' + -n + ' Tagen'; };
   const kind = a => a.cat === 'food' ? (a.kind === 'cook' ? 'Kochen' : a.kind === 'rest' ? 'Restaurant' : 'Essen') : '';
   const bsub = b => [bookSub(b, false), b.ok === false ? 'noch nicht gebucht' : ''].filter(Boolean).join(' · ');
-  const erow = (e, k) => { if (e.b) { const b = e.b; return `<button class="prow" type="button" data-a="gobook" data-bid="${esc(b.id)}"><span class="pic b"><svg viewBox="0 0 24 24">${BKIND[bkOf(b)][2]}</svg></span><span class="gr">${esc(b.title)}<small>${esc(bsub(b) || BKIND[bkOf(b)][0])}</small></span>${CHR}</button>`; }
+  const erow = (e, k) => { if (e.b) { const b = e.b; return `<button class="prow" type="button" data-a="gobook" data-bid="${esc(b.id)}"><span class="pic b"><svg viewBox="0 0 24 24">${BKIND[bkOf(b)][2]}</svg></span><span class="gr">${esc(b.title)}<small>${esc(e.stay ? 'Heute hier · Abreise ' + dayName(b.d2) : bsub(b) || BKIND[bkOf(b)][0])}</small></span>${CHR}</button>`; }
     const a = e.a; return `<button class="prow${a.done ? ' dn2' : ''}" type="button" data-a="goto" data-aid="${esc(a.id)}"><span class="pic${!a.done && a.cat === 'food' ? ' f' : ''}">${a.done ? SY.check : a.cat === 'food' ? ICF.food.replace('class="f2"', '') : SY.pin}</span><span class="gr">${esc(a.title)}<small>${esc([a.time || (k ? 'Tageszeit offen' : ''), kind(a), a.place && a.place.name, a.done ? 'erledigt' : ''].filter(Boolean).join(' · '))}</small></span>${CHR}</button>`; };
   const dayB = k => { const l = ord(groups[k]), ok = k && !isNaN(D(k));
     return `<div class="ptr">${ok ? `<div class="pdt${k === td ? ' td' : ''}"><small>${esc(fmt(D(k), { weekday: 'short' }).replace('.', ''))}</small><b>${D(k).getDate()}</b></div>` : '<div class="pdt open"><small>offen</small></div>'}<div class="ptc"><div class="plab"><span>${ok ? esc(fmt(D(k), { day: 'numeric', month: 'long' })) : 'Noch ohne festen Tag'}</span>${ok && !over ? `<span>${rel(k)}</span>` : ''}</div><div class="rows">`
       + l.map(e => erow(e, k)).join('') + '</div></div></div>'; };
-  const nx = over ? null : keys.filter(k => k && k >= td && !isNaN(D(k))).flatMap(k => ord(groups[k].slice())).find(e => e.b || !e.a.done);
+  const nx = over ? null : keys.filter(k => k && k >= td && !isNaN(D(k))).flatMap(k => ord(groups[k].slice())).find(e => (e.b && !e.stay) || (e.a && !e.a.done));
   let h = seg;
   if (nx) { const a = nx.a, b = nx.b; h += `<button class="pnext" type="button" ${b ? `data-a="gobook" data-bid="${esc(b.id)}"` : `data-a="goto" data-aid="${esc(a.id)}"`}><span class="gr"><span class="eb">Als Nächstes</span><b>${esc(nx.t)}</b><small>${esc(b ? [fmt(D(nx.day), { weekday: 'long' }), bsub(b)].filter(Boolean).join(' · ') : [fmt(D(a.day), { weekday: 'long' }), a.time, kind(a), a.place && a.place.name].filter(Boolean).join(' · '))}</small></span><span class="ppill">${rel(nx.day)}</span></button>`; }
   const pastK = over ? [] : keys.filter(k => k && k < td), n = pastK.reduce((x, k) => x + groups[k].length, 0);
