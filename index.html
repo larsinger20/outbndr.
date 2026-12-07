@@ -491,7 +491,6 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 @media (max-width:350px){.bl .amt{font-size:15px}}
 .krow small.bn{white-space:pre-wrap}
 .btg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.btg i{font-style:normal;font-size:12px;font-weight:600;color:var(--ac);background:var(--fill);border-radius:999px;padding:3px 9px}.btg i.o{color:var(--org)}
-.bkt .krow.bk{min-height:0}.bkt .bl .amt{font-size:15px}.bkt .bic{width:30px;height:30px}.bkt .bic svg{width:17px;height:17px}
 .txb .chv{width:7px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;vertical-align:-1px;opacity:1}
 .kbar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:6px;position:relative}
 .kbar i{position:absolute;top:0;bottom:0;border-radius:4px}
@@ -526,6 +525,9 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .pic{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;flex:none}
 .pic svg{width:18px;height:18px;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pic.f svg{stroke:var(--org)}
+.pic.b{background:var(--acb)}.pic.b svg{stroke:#fff}
+.prow .gr{-webkit-hyphens:auto;hyphens:auto}
+.seg2.s4 button{font-size:13px;padding:8px 2px}
 .card.hl{animation:hl 1.6s ease-out}
 @keyframes hl{0%,30%{box-shadow:0 0 0 3px var(--ac)}100%{box-shadow:0 0 0 3px transparent}}
 /* Zeile mit Vorschlagen + Karte */
@@ -883,6 +885,7 @@ const tdoc = (t, ...p) => doc(db, 'trips', t, ...p), tcol = (t, ...p) => collect
 /* ---------- Zustand ---------- */
 let view = { n: 'home' }, lastKey = '';
 let T = null;          // offene Reise: { id, st, me, info, people, acts, sig, costs, gen, tok, toks, off }
+let planF = 'all';   // Filter in „Mein Plan“: all | book | food | act
 let tab = 'act', foodView = 'sug', stopF = '', sortF = { act: '', food: '' }, planPast = false;
 let Wz = null;         // Assistent „Reise planen“
 let J = null;          // Beitritt
@@ -1647,25 +1650,41 @@ function costForm() { const f = Cf, ppl = Object.entries(T.people).sort((a, b) =
     ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="cx">Abbrechen</button><button class="btn" type="button" data-a="csave">Speichern</button></div>${f.id && canDelCost(T.costs.find(c => c.id === f.id) || {}) ? `<button class="btn dz s" type="button" data-a="cdel" data-cid="${esc(f.id)}" style="margin-top:10px">Ausgabe löschen</button>` : ''}</div>`; }
 
 /* ---------- Mein Plan ---------- */
-function planHTML() { const by = sigBy(), days = tripDays(T.info), mineAct = a => (by[a.id] || []).includes(T.me);
-  const items = T.acts.filter(a => a.title && ((a.cat !== 'food' && mineAct(a)) || (a.cat === 'food' && areas().food && (a.day || mineAct(a)))));   // Essen ausgeschaltet: auch hier nicht
-  if (!items.length) return `<div class="card"><div class="empty"><b>Noch nichts geplant</b>Tipp bei Aktivitäten auf „Ich bin dabei“.${areas().food ? ' Essen mit festem Tag erscheint hier automatisch.' : ''}</div></div>`;
-  const groups = {}; items.forEach(a => { const k = a.day || ''; (groups[k] = groups[k] || []).push(a); });
-  const keys = Object.keys(groups).sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b));
-  const ti = a => a.time ? TIMES.indexOf(a.time) : 9;
+// Platz einer Buchung im Tag: Uhrzeit → Tageszeit wie bei Vorschlägen; ohne Uhrzeit nach der vorigen Buchung (Reihenfolge aus dayOrder), Unterkunft nachmittags
+const bSlot = b => bkOf(b) === 'hotel' ? 2.5 : b.t1 ? (h => h < 11 ? 0 : h < 14 ? 1 : h < 18 ? 2 : 3)(+String(b.t1).slice(0, 2)) : -1;
+function planHTML() { const by = sigBy(), days = tripDays(T.info), mineAct = a => (by[a.id] || []).includes(T.me), bkOn = areas().book;
+  const opts = [['all', 'Alle'], bkOn && ['book', 'Buchungen'], areas().food && ['food', 'Essen'], ['act', 'Aktivitäten']].filter(Boolean); if (!opts.some(x => x[0] === planF)) planF = 'all';
+  const acts = planF === 'book' ? [] : T.acts.filter(a => a.title && ((a.cat !== 'food' && mineAct(a)) || (a.cat === 'food' && areas().food && (a.day || mineAct(a)))) && (planF === 'all' || (planF === 'food') === (a.cat === 'food')));   // Essen ausgeschaltet: auch hier nicht
+  const books = bkOn && (planF === 'all' || planF === 'book') ? BOOKS() : [];
+  const seg = bkOn ? `<div class="seg2 s4" data-seg="plan"><span class="ind2"></span>${opts.map(([k, n]) => `<button type="button" data-pseg="${k}" class="${k === planF ? 'on' : ''}" aria-pressed="${k === planF}">${n}</button>`).join('')}</div>` : '';
+  if (!acts.length && !books.length) return seg + `<div class="card"><div class="empty">${planF === 'book' ? '<b>Noch keine Buchungen</b>Flüge, Unterkünfte und Transfers trägst du unter „Buchungen“ ein. Sie stehen dann hier am richtigen Tag.' : planF === 'food' ? '<b>Noch kein Essen geplant</b>Essen mit festem Tag erscheint hier automatisch.' : `<b>Noch nichts geplant</b>Tipp bei Aktivitäten auf „Ich bin dabei“.${areas().food && planF === 'all' ? ' Essen mit festem Tag erscheint hier automatisch.' : ''}`}</div></div>`;
+  const ti = a => a.time ? TIMES.indexOf(a.time) : 9, E = [];
+  acts.forEach(a => E.push({ a, day: a.day || '', s: ti(a), t: a.title }));
+  bookDays(books).forEach(([k, l]) => { let prev = 0; l.forEach((b, i) => { prev = Math.max(prev, bSlot(b)); E.push({ b, day: k, s: prev - .4 + i * .001, t: b.title }); }); });
+  const groups = {}; E.forEach(e => (groups[e.day] = groups[e.day] || []).push(e));
+  const keys = Object.keys(groups).sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b)), ord = l => l.sort((x, y) => x.s - y.s || (x.t > y.t ? 1 : -1));
   // Zeitstrahl (von Lars gewählt 16.11.2026, Variante A): oben „Als Nächstes“, darunter die Tage als Kalenderblätter an einer Linie, Flexibles am Ende
   const td = today(), over = !!(T.info.to && td > T.info.to), dd = k => Math.round((D(k) - D(td)) / 864e5);
   const rel = k => { const n = dd(k); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n > 1 ? 'in ' + n + ' Tagen' : n === -1 ? 'Gestern' : 'vor ' + -n + ' Tagen'; };
   const kind = a => a.cat === 'food' ? (a.kind === 'cook' ? 'Kochen' : a.kind === 'rest' ? 'Restaurant' : 'Essen') : '';
-  const dayB = k => { const l = groups[k].sort((a, b) => ti(a) - ti(b) || (a.title > b.title ? 1 : -1)), ok = k && !isNaN(D(k));
+  const bsub = b => [bookSub(b, false), b.ok === false ? 'noch nicht gebucht' : ''].filter(Boolean).join(' · ');
+  const erow = (e, k) => { if (e.b) { const b = e.b; return `<button class="prow" type="button" data-a="gobook" data-bid="${esc(b.id)}"><span class="pic b"><svg viewBox="0 0 24 24">${BKIND[bkOf(b)][2]}</svg></span><span class="gr">${esc(b.title)}<small>${esc(bsub(b) || BKIND[bkOf(b)][0])}</small></span>${CHR}</button>`; }
+    const a = e.a; return `<button class="prow${a.done ? ' dn2' : ''}" type="button" data-a="goto" data-aid="${esc(a.id)}"><span class="pic${!a.done && a.cat === 'food' ? ' f' : ''}">${a.done ? SY.check : a.cat === 'food' ? ICF.food.replace('class="f2"', '') : SY.pin}</span><span class="gr">${esc(a.title)}<small>${esc([a.time || (k ? 'Tageszeit offen' : ''), kind(a), a.place && a.place.name, a.done ? 'erledigt' : ''].filter(Boolean).join(' · '))}</small></span>${CHR}</button>`; };
+  const dayB = k => { const l = ord(groups[k]), ok = k && !isNaN(D(k));
     return `<div class="ptr">${ok ? `<div class="pdt${k === td ? ' td' : ''}"><small>${esc(fmt(D(k), { weekday: 'short' }).replace('.', ''))}</small><b>${D(k).getDate()}</b></div>` : '<div class="pdt open"><small>offen</small></div>'}<div class="ptc"><div class="plab"><span>${ok ? esc(fmt(D(k), { day: 'numeric', month: 'long' })) : 'Noch ohne festen Tag'}</span>${ok && !over ? `<span>${rel(k)}</span>` : ''}</div><div class="rows">`
-      + l.map(a => `<button class="prow${a.done ? ' dn2' : ''}" type="button" data-a="goto" data-aid="${esc(a.id)}"><span class="pic${!a.done && a.cat === 'food' ? ' f' : ''}">${a.done ? SY.check : a.cat === 'food' ? ICF.food.replace('class="f2"', '') : SY.pin}</span><span class="gr">${esc(a.title)}<small>${esc([a.time || (k ? 'Tageszeit offen' : ''), kind(a), a.place && a.place.name, a.done ? 'erledigt' : ''].filter(Boolean).join(' · '))}</small></span>${CHR}</button>`).join('') + '</div></div></div>'; };
-  const nx = over ? null : keys.filter(k => k && k >= td && !isNaN(D(k))).flatMap(k => groups[k].slice().sort((a, b) => ti(a) - ti(b))).find(a => !a.done);
-  let h = nx ? `<button class="pnext" type="button" data-a="goto" data-aid="${esc(nx.id)}"><span class="gr"><span class="eb">Als Nächstes</span><b>${esc(nx.title)}</b><small>${esc([fmt(D(nx.day), { weekday: 'long' }), nx.time, kind(nx), nx.place && nx.place.name].filter(Boolean).join(' · '))}</small></span><span class="ppill">${rel(nx.day)}</span></button>` : '';
+      + l.map(e => erow(e, k)).join('') + '</div></div></div>'; };
+  const nx = over ? null : keys.filter(k => k && k >= td && !isNaN(D(k))).flatMap(k => ord(groups[k].slice())).find(e => e.b || !e.a.done);
+  let h = seg;
+  if (nx) { const a = nx.a, b = nx.b; h += `<button class="pnext" type="button" ${b ? `data-a="gobook" data-bid="${esc(b.id)}"` : `data-a="goto" data-aid="${esc(a.id)}"`}><span class="gr"><span class="eb">Als Nächstes</span><b>${esc(nx.t)}</b><small>${esc(b ? [fmt(D(nx.day), { weekday: 'long' }), bsub(b)].filter(Boolean).join(' · ') : [fmt(D(a.day), { weekday: 'long' }), a.time, kind(a), a.place && a.place.name].filter(Boolean).join(' · '))}</small></span><span class="ppill">${rel(nx.day)}</span></button>`; }
   const pastK = over ? [] : keys.filter(k => k && k < td), n = pastK.reduce((x, k) => x + groups[k].length, 0);
   if (pastK.length) h += `<button class="fold${planPast ? ' open' : ''}" type="button" data-a="pfold" aria-expanded="${planPast}" style="margin:0 0 18px"><span>Schon vorbei<small>${n}</small></span>${CHEV}</button>` + (planPast ? `<div class="ppast"><div class="ptl">${pastK.map(dayB).join('')}</div></div>` : '');
   h += '<div class="ptl">' + keys.filter(k => !pastK.includes(k)).map(dayB).join('') + '</div>';
   return h; }
+// Aus „Mein Plan“ zur Buchung springen
+function goToBook(id) { if (!T.books.some(b => b.id === id) || !TABS.some(x => x[0] === 'book')) return;
+  if (tab !== 'book') { tab = 'book'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); } Bf = null; F = null; tabSw = true; draw(true);
+  const el = document.querySelector(`#app [data-bid="${CSS.escape(id)}"]`); if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); }
 function goToCard(id) { const a = T.acts.find(x => x.id === id); if (!a) return; const t = tabOf(a); if (!TABS.some(x => x[0] === t)) return; if (a.done) dOpen[t] = true; foodView = 'sug'; stopF = '';
   if (tab !== t) { tab = t; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); } F = null; draw(true);
   const el = document.querySelector(`#app [data-id="${CSS.escape(id)}"]`); if (!el) return;
@@ -1790,6 +1809,7 @@ $('app').addEventListener('click', async e => {
   const bs = e.target.closest('[data-bsw]'); if (bs && Bf) { const k = bs.dataset.bsw; Bf[k] = !Bf[k]; swSlide(bs, Bf[k]); return; }
   const cf = e.target.closest('[data-cfor]'); if (cf && Cf) { const i = Cf.for.indexOf(cf.dataset.cfor); i >= 0 ? Cf.for.splice(i, 1) : Cf.for.push(cf.dataset.cfor); draw(true); return; }
   const is = e.target.closest('[data-iseg]'); if (is) { if (infoSeg !== is.dataset.iseg) segSwitch(is, () => { infoSeg = is.dataset.iseg; }); return; }
+  const ps = e.target.closest('[data-pseg]'); if (ps) { if (planF !== ps.dataset.pseg) segSwitch(ps, () => { planF = ps.dataset.pseg; }, true); return; }
   const fs = e.target.closest('[data-fseg]'); if (fs) { if (foodView !== fs.dataset.fseg) segSwitch(fs, () => { foodView = fs.dataset.fseg; F = null; }); return; }
   const d = e.target.closest('.dots, .zsel'); if (d) { if (e.detail === 0) openMenu(d); return; }   // Tastatur; Finger/Maus siehe unten
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, card = b.closest('[data-id]'), id = card && card.dataset.id;
@@ -1867,6 +1887,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'ctick') { const r = b.closest('[data-tf]'); return tickPay(r.dataset.tf, r.dataset.tt, +r.dataset.amt); }
   if (a === 'kfold') { const k = b.dataset.k2; return foldRow(kOpen.has(k), v => { v ? kOpen.add(k) : kOpen.delete(k); }, `#app [data-kg="${k}"]`, `#app [data-k2="${k}"] svg`); }
   if (a === 'goto') return goToCard(b.dataset.aid);
+  if (a === 'gobook') return goToBook(b.dataset.bid);
   // Reise bearbeiten
   if ((a === 'sopen' || a === 'lopen' || a === 'ladd') && Ed.d && !await keepOrDrop(Ed.d)) return;
   if (a === 'sopen') { const id2 = b.closest('[data-stop]').dataset.stop, x = (T.info.stops || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'stop', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openAnim('#app .edw'); return; }
@@ -2036,8 +2057,8 @@ function dayOrder(l) { const arr = b => nrm(bkOf(b) === 'hotel' ? b.from : b.to)
 function bookDays(list) { const g = {}; list.forEach(b => { const k = DAY_OK(b.d1) ? b.d1 : ''; (g[k] = g[k] || []).push(b); });
   return Object.keys(g).sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b)).map(k => [k, dayOrder(g[k])]); }
 const bookOrder = l => bookDays(l).flatMap(x => x[1]);
-function bookSub(b) { const k = bkOf(b), out = [];
-  if (k === 'hotel' && DAY_OK(b.d1) && DAY_OK(b.d2) && b.d2 > b.d1) out.push(nights(b.d1, b.d2) + (nights(b.d1, b.d2) === 1 ? ' Nacht' : ' Nächte') + ' bis ' + dayName(b.d2));
+function bookSub(b, date = true) { const k = bkOf(b), out = [], nt = DAY_OK(b.d1) && DAY_OK(b.d2) && b.d2 > b.d1 ? nights(b.d1, b.d2) : 0, ntx = nt + (nt === 1 ? ' Nacht' : ' Nächte');
+  if (k === 'hotel' && nt) out.push(date ? shortRange(b.d1, b.d2) + ' · ' + ntx : ntx + ' bis ' + dayName(b.d2)); else if (date && DAY_OK(b.d1)) out.push(dayName(b.d1));
   if (b.t1 && k !== 'hotel') out.push(b.t2 ? b.t1 + '–' + b.t2 : b.t1 + ' Uhr');
   if (b.from || b.to) out.push(b.from && b.to ? b.from + ' → ' + b.to : b.from || b.to);
   return out.join(' · '); }
@@ -2053,12 +2074,10 @@ function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length, co
   h += `<div class="rows">` + cats.map(([k, l]) => srow(`<svg viewBox="0 0 24 24">${BKIND[k][2]}</svg>`, 0, BKIND[k][1], sum(l), l.length + (l.length === 1 ? ' Buchung' : ' Buchungen'))).join('')
     + (unpaid.length ? srow(SV(MP.clock), 1, 'Noch nicht bezahlt', sum(unpaid), esc(unpaid.map(b => b.title).join(', '))) : '')
     + (unbooked.length ? srow(SV(MP.help), 1, 'Noch nicht gebucht', sum(unbooked), esc(unbooked.map(b => b.title).join(', '))) : '') + '</div>';
-  h += `<p class="hint">Was gebucht ist und was die Reise kostet.${cost ? ' Wer wem Geld schuldet, rechnet „Kosten“ aus.' : ''}</p>${cost ? `<button class="txb" type="button" data-a="tocost" style="margin:0 4px 6px">Zu den Kosten${CHR}</button>` : ''}`;
-  // Zeitstrahl wie „Mein Plan“: je Tag ein Kalenderblatt, darin die Buchungen in Reiseverlauf
-  const td = today(), row = b => { const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && ['o', 'Noch nicht gebucht'], b.paid === false && ['o', 'Noch nicht bezahlt'], bCost(b) && ['', 'In Kosten']].filter(Boolean);
+  h += `<p class="hint">Was gebucht ist und was die Reise kostet.${cost ? ' Wer wem Geld schuldet, rechnet „Kosten“ aus.' : ''}${areas().plan ? ' Im Tagesablauf stehen die Buchungen unter „Mein Plan“.' : ''}</p>${cost ? `<button class="txb" type="button" data-a="tocost" style="margin:0 4px 6px">Zu den Kosten${CHR}</button>` : ''}`;
+  const row = b => { const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && ['o', 'Noch nicht gebucht'], b.paid === false && ['o', 'Noch nicht bezahlt'], bCost(b) && ['', 'In Kosten']].filter(Boolean);
     return `<button class="krow bk" type="button" data-a="bedit" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(([c, t]) => `<i class="${c}">${t}</i>`).join('')}</span>` : ''}</span></button>`; };
-  h += `<p class="sec">Reiseverlauf</p><div class="ptl bkt">` + bookDays(list).map(([k, l]) => { const ok = !!k && !isNaN(D(k));
-    return `<div class="ptr">${ok ? `<div class="pdt${k === td ? ' td' : ''}"><small>${esc(fmt(D(k), { weekday: 'short' }).replace('.', ''))}</small><b>${D(k).getDate()}</b></div>` : '<div class="pdt open"><small>offen</small></div>'}<div class="ptc"><div class="plab"><span>${ok ? esc(fmt(D(k), { day: 'numeric', month: 'long' })) : 'Noch ohne Datum'}</span></div><div class="rows">${l.map(row).join('')}</div></div></div>`; }).join('') + '</div>';
+  h += `<p class="sec">Alle Buchungen</p><div class="rows">${bookOrder(list).map(row).join('')}</div>`;
   return h; }
 function bookForm() { const f = Bf, k = f.kind, hotel = k === 'hotel', ride = k === 'flug' || k === 'trans', inp = (id, fld, lab, at = '') => `<div><label class="fl" for="${id}">${lab}</label><input class="fi" id="${id}" data-k="${id}" data-o="bf" data-f="${fld}" value="${esc(f[fld] || '')}" ${at}></div>`;
   return `<div class="form" id="bform"><h3>${f.id ? 'Buchung bearbeiten' : 'Neue Buchung'}</h3><span class="fl">Was ist es?</span><div class="ch">${Object.entries(BKIND).map(([x, v]) => `<button type="button" data-bkind="${x}" class="${k === x ? 'on' : ''}" aria-pressed="${k === x}">${v[0]}</button>`).join('')}</div>
