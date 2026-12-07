@@ -578,6 +578,7 @@ main.wash .mapb{background:var(--card)}
 .rows.form{padding:4px 18px}
 .chv{width:9px;height:15px;fill:none;stroke:var(--mu);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.6}
 main.wash .btn.g{background:var(--card)}
+main.wash :is(.form,.card,.rows,.dlg) .btn.g{background:var(--btn)}   /* in Formularen und Kacheln wieder grau getönt (sonst weiß auf weiß, ohne Kontur) */
 .krow .gr b{white-space:normal;overflow:visible}
 .txb svg{width:11px;height:7px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:4px;vertical-align:1px;transition:rotate .3s}
 .txb[aria-expanded=true] svg{rotate:180deg}
@@ -1708,7 +1709,7 @@ const clone = o => JSON.parse(JSON.stringify(o || {}));
 const dErr = () => Ed.derr ? `<p class="err">${esc(Ed.derr)}</p>` : '';
 const dBtns = () => `<div class="btns two"><button class="btn g" type="button" data-a="dcancel">Abbrechen</button><button class="btn" type="button" data-a="dsave">${Ed.isNew ? 'Hinzufügen' : 'Speichern'}</button></div>`;
 // Stopp bearbeiten: Ankunft/Abreise nur innerhalb des Reisezeitraums, Abreise nie vor Ankunft
-function stopForm(d) { const y = d.stay = d.stay || {}, tf = T.info.from || '', tt = T.info.to || '';
+function stopForm(d) { const tf = T.info.from || '', tt = T.info.to || '';
   return `<div class="edw"><div class="f2"><div><label class="fl" for="esf">Ankunft</label><input class="fi" id="esf" type="date" data-o="ed2" data-f="from" data-k="esf" min="${esc(tf)}" max="${esc(tt)}" value="${esc(d.from || '')}"></div><div><label class="fl" for="est">Abreise</label><input class="fi" id="est" type="date" data-o="ed2" data-f="to" data-k="est" min="${esc(d.from || tf)}" max="${esc(tt)}" value="${esc(d.to || '')}"></div></div>
     ${dErr()}${dBtns()}</div>`; }
 function legForm(x) { const ppl = Object.entries(T.people);
@@ -1723,8 +1724,8 @@ function editHTML() { if (!isAdmin()) return `<div class="hd"><h1>Reise</h1><p c
   let h = `<div class="hd"><h1>Reise bearbeiten</h1><p class="sub">Was du speicherst, sehen alle sofort.</p></div>`;
   h += `<p class="sec">Name und Zeitraum</p><div class="form"><label class="fl" for="en">Name</label><input class="fi" id="en" data-k="en" data-o="ed" data-f="name" maxlength="60" value="${esc(e.name)}"><div class="f2"><div><label class="fl" for="ef">Von</label><input class="fi" id="ef" type="date" data-k="ef" data-o="ed" data-f="from" value="${esc(e.from)}"></div><div><label class="fl" for="et">Bis</label><input class="fi" id="et" type="date" data-k="et" data-o="ed" data-f="to" min="${esc(e.from)}" value="${esc(e.to)}"></div></div>${e.err ? `<p class="err">${esc(e.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="ncancel"${ndirty() ? '' : ' disabled'}>Abbrechen</button><button class="btn" type="button" data-a="nsave"${ndirty() ? '' : ' disabled'}>Speichern</button></div></div>`;
   h += `<p class="sec">Ziele</p>` + st.map((s0, i) => { const o = ed('stop', s0.id), s = o ? e.d : s0, y = s0.stay || {};
-    return `<div class="form" data-stop="${esc(s0.id)}"><div class="shh"><h3>${esc(s0.name || 'Ziel')}</h3>${o ? '' : `<span style="display:flex;gap:4px">${i ? `<button class="cmx up" type="button" data-a="sup" aria-label="${esc(s0.name)} nach oben">${SV('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button>` : ''}<button class="cmx" type="button" data-a="sdelst" aria-label="${esc(s0.name)} entfernen">${SY.x}</button></span>`}</div>
-      ${o ? stopForm(s) : `<p class="inf" style="margin:0">${esc(s0.from ? shortRange(s0.from, s0.to) : 'Zeitraum offen')}${typeof s0.lat === 'number' ? '' : ' · ohne Kartenpunkt'}</p><button class="txb" type="button" data-a="sopen">Bearbeiten</button>`}</div>`; }).join('')
+    return `<div class="form" data-stop="${esc(s0.id)}"><div class="shh"><h3>${esc(s0.name || 'Ziel')}</h3>${o ? '' : `<button class="dots lq" type="button" aria-label="Mehr zu ${esc(s0.name)}" data-menu="ziel" data-i="${i}">${DOTS}<span class="gl"></span></button>`}</div>
+      ${o ? stopForm(s) : `<p class="inf" style="margin:0">${esc(s0.from ? shortRange(s0.from, s0.to) : 'Zeitraum offen')}${typeof s0.lat === 'number' ? '' : ' · ohne Kartenpunkt'}</p>`}</div>`; }).join('')
     + (e.kind === 'stop' && e.isNew ? `<div class="form" data-stop="${esc(e.d.id)}"><div class="shh"><h3>${esc(e.d.name)}</h3></div>${stopForm(e.d)}</div>` : st.length < MAXSTOPS ? `<div class="form">${placeHTML('estop', e.q || '', st.length ? 'Weiteres Ziel suchen' : 'Ziel suchen, z. B. Split')}</div>` : `<p class="hint">Mehr als ${MAXSTOPS} Ziele gehen nicht.</p>`);
   h += `<p class="hint">Aus den Zielen kommen Wetter und Karte. Unterkünfte, Flüge und Transfers stehen unter „Buchungen“.</p><button class="txb" type="button" data-a="tobook2" style="margin:0 4px">Zu den Buchungen${CHR}</button>`;
   h += `<p class="sec">Bereiche</p>${areasHTML(areas())}<p class="hint">Schalter wirken sofort für alle.</p>`;
@@ -1893,16 +1894,15 @@ $('app').addEventListener('click', async e => {
   if (a === 'gobook') return goToBook(b.dataset.bid);
   // Reise bearbeiten
   if ((a === 'sopen' || a === 'lopen' || a === 'ladd') && Ed.d && !await keepOrDrop(Ed.d)) return;
-  if (a === 'sopen') { const id2 = b.closest('[data-stop]').dataset.stop, x = (T.info.stops || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'stop', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openAnim('#app .edw'); return; }
+  if (a === 'sopen') return sopenFn(b.closest('[data-stop]').dataset.stop);
   if (a === 'lopen') { const id2 = b.closest('[data-leg]').dataset.leg, x = (T.info.travel || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'leg', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openAnim('#app .edw'); return; }
   if (a === 'ladd') { const d = { id: rid(8), kind: 'flug', title: '', who: [] }; Object.assign(Ed, { kind: 'leg', open: d.id, d, isNew: true, derr: '' }); draw(true); openForm('#app .edw', '#elt'); return; }
   if (a === 'dcancel') { if (!await keepOrDrop(Ed.d)) return; return closeForm('#app .edw', () => { if (Ed.d) delete PS['stay-' + Ed.d.id]; Object.assign(Ed, { kind: '', open: '', d: null, isNew: false, derr: '' }); }); }
   if (a === 'dsave') return saveDraft();
   if (a === 'ncancel') { Object.assign(Ed, { name: T.info.name, from: T.info.from || '', to: T.info.to || '', err: '' }); return draw(true); }
   if (a === 'nsave') return saveNameDates();
-  if (a === 'sdelst') { const id2 = b.closest('[data-stop]').dataset.stop, x = (T.info.stops || []).find(z => z.id === id2); if (!x || !await ask({ t: `„${x.name}“ entfernen?`, m: 'Das Ziel mit Unterkunft verschwindet für alle. Vorschläge bleiben.', ok: 'Entfernen', danger: true })) return;
-    try { await updateDoc(tdoc(T.id), { stops: (T.info.stops || []).filter(z => z.id !== id2) }); toast('Entfernt'); } catch (err) { console.error(err); toast(FAIL); } return; }
-  if (a === 'sup') { const id2 = b.closest('[data-stop]').dataset.stop, l = clone(T.info.stops || []), i2 = l.findIndex(z => z.id === id2); if (i2 > 0) { const [x] = l.splice(i2, 1); l.splice(i2 - 1, 0, x); try { await updateDoc(tdoc(T.id), { stops: l }); } catch (err) { console.error(err); toast(FAIL); } } return; }
+  if (a === 'sdelst') return sdelstFn(b.closest('[data-stop]').dataset.stop);
+  if (a === 'sup') return supFn(b.closest('[data-stop]').dataset.stop);
   if (a === 'ldel') { const id2 = b.closest('[data-leg]').dataset.leg, x = (T.info.travel || []).find(z => z.id === id2); if (!x || !await ask({ t: `„${x.title || (KIND[x.kind] || ['Fahrt'])[0]}“ entfernen?`, m: 'Die Fahrt verschwindet für alle.', ok: 'Entfernen', danger: true })) return;
     try { await updateDoc(tdoc(T.id), { travel: (T.info.travel || []).filter(z => z.id !== id2) }); toast('Entfernt'); } catch (err) { console.error(err); toast(FAIL); } return; }
   if (a === 'renew') return renewLink();
@@ -2130,6 +2130,11 @@ function editBook(id) { const x = T.books.find(y => y.id === id); if (!x) return
 function seeCost(cid) { Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); tabSw = true; draw(true); const el = document.querySelector(`#app [data-cid="${CSS.escape(cid)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); } else scrollTo(0, 0); return; }
 function bookToCost(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: x.title, amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: x.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); }
 async function setBook(id, d, msg) { if (!T.books.some(y => y.id === id)) return toast('Die Buchung gibt es nicht mehr'); try { await wrote(updateDoc(tdoc(T.id, 'books', id), { ...d, ets: Date.now(), eby: T.me }), msg); } catch (e) { console.error(e); toast(FAIL); } }
+// Ziele in „Reise bearbeiten“: ⋯ wie überall (Bearbeiten · Nach oben · Entfernen)
+async function sopenFn(id2) { if (Ed && Ed.d && Ed.open !== id2 && isDirty(Ed.d) && !await keepOrDrop(Ed.d)) return; const x = (T.info.stops || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'stop', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openAnim('#app .edw'); }
+async function sdelstFn(id2) { const x = (T.info.stops || []).find(z => z.id === id2); if (!x || !await ask({ t: `„${x.name}“ entfernen?`, m: 'Das Ziel verschwindet für alle. Vorschläge und Buchungen bleiben.', ok: 'Entfernen', danger: true })) return;
+    try { await updateDoc(tdoc(T.id), { stops: (T.info.stops || []).filter(z => z.id !== id2) }); toast('Entfernt'); } catch (err) { console.error(err); toast(FAIL); } }
+async function supFn(id2) { const l = clone(T.info.stops || []), i2 = l.findIndex(z => z.id === id2); if (i2 > 0) { const [x] = l.splice(i2, 1); l.splice(i2 - 1, 0, x); try { await updateDoc(tdoc(T.id), { stops: l }); } catch (err) { console.error(err); toast(FAIL); } } }
 /* ---------- Was kostet die Reise? Buchungen + Ausgaben aus „Ausgaben“ (Wunsch Lars 7.12.2026) ----------
    Ausgaben, die aus einer Buchung entstanden sind (Buchung.cid), zählen nur einmal: als Buchung. Überweisungen sind keine Kosten. */
 const partOf = (c, u) => { const f = (c.for || []).filter(Boolean); if (!f.includes(u)) return 0; const sh = shOf(c); if (sh) return sh[u];
@@ -2267,6 +2272,7 @@ function menuFor(btn) { const k = btn.dataset.menu;
     g.push([[MP.del, 'Löschen', () => delBook(id), 'dg']]); return g; }
   if (k === 'cost') { const id = btn.closest('[data-cid]').dataset.cid, c = T.costs.find(y => y.id === id); if (!c) return null; const g = [];
     if (canEditCost(c)) g.push([[MP.edit, 'Bearbeiten', () => editCost(id)]]); if (canDelCost(c)) g.push([[MP.del, 'Löschen', () => delCost(id), 'dg']]); return g.length ? g : null; }
+  if (k === 'ziel') { const id = btn.closest('[data-stop]').dataset.stop, i = +btn.dataset.i; return [[[MP.edit, 'Bearbeiten', () => sopenFn(id)], ...(i ? [[SV('<path d="M12 19V5M6 11l6-6 6 6"/>'), 'Nach oben', () => supFn(id)]] : [])], [[MP.remove, 'Entfernen', () => sdelstFn(id), 'dg']]]; }
   if (k === 'sort') { const food = tab === 'food', key = food ? 'food' : 'act', cur = sortOf(food), pick = v => () => { if (cur === v) return; const sn = flipSnap(); sortF[key] = v; draw(true); flipPlay(sn); };
     return [(food ? ['top', 'new', 'date'] : ['new', 'date']).map(v => [cur === v ? '<path d="M5 12.5l4.2 4.2L19 7"/>' : '', SORTN[v], pick(v)])]; }
   if (k === 'stop') { const pick = v => () => { if (stopF === v) return; const sn = flipSnap(); stopF = v; draw(true); flipPlay(sn); }, ck = v => stopF === v ? '<path d="M5 12.5l4.2 4.2L19 7"/>' : '';
