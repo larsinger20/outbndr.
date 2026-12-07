@@ -483,6 +483,14 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .krow small{display:block;font-size:13px;color:var(--mu);margin-top:1px}
 .krow .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .krow .pa{margin:0;border:0}
+.bic{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;flex:none;align-self:flex-start;margin-top:2px}
+.bic svg{width:19px;height:19px;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bic.o svg{stroke:var(--org)}
+.krow.bk{align-items:flex-start;padding:12px 0}
+.bl{display:flex;align-items:baseline;gap:10px}.krow .bl b{flex:1;min-width:0;white-space:normal;overflow-wrap:normal;hyphens:auto}.bl .amt{flex:none}
+@media (max-width:350px){.bl .amt{font-size:15px}}
+.krow small.bn{white-space:pre-wrap}
+.btg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.btg i{font-style:normal;font-size:12px;font-weight:600;color:var(--org);background:var(--fill);border-radius:999px;padding:3px 9px}
 .kbar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:6px;position:relative}
 .kbar i{position:absolute;top:0;bottom:0;border-radius:4px}
 .kbar i.p{background:var(--grn)}.kbar i.n{background:var(--red)}
@@ -784,9 +792,10 @@ const iconOf = (m, ic) => typeof ic === 'string' && Object.hasOwn(MICON, ic) ? i
 const micon = (m, ic) => SV(MICON[iconOf(m, ic)]);
 // Aufbau oben: 'A' wie bisher, 'B' ruhiger Kopf, 'C' ruhiger Kopf + Plus neben der Leiste + Karte oben (Probier-Seite, Lars wählt)
 let LAY = 'B';
-const ALLTABS = [['act', 'Aktivitäten'], ['food', 'Essen'], ['cost', 'Kosten'], ['plan', 'Mein Plan']];
+const ALLTABS = [['act', 'Aktivitäten'], ['food', 'Essen'], ['book', 'Buchungen'], ['cost', 'Kosten'], ['plan', 'Mein Plan']];
 let TABS = ALLTABS.slice(0, 2);
 const ICF = {
+  book: '<svg viewBox="0 0 24 24" class="f"><path d="M9 7V5.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6V7" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="3" y="6.8" width="18" height="13.7" rx="3.2" fill="currentColor"/><path d="M8.2 6.8v13.7M15.8 6.8v13.7" stroke="var(--card)" stroke-width="1.5"/></svg>',
   act: '<svg viewBox="0 0 24 24" class="f"><path d="M2.5 19.5 9 8.5l3.7 6.2 2.6-3.7 6.2 8.5z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   food: '<svg class="f2" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3.5 3.5-3.5 7v3H17"/></svg>',
   cost: '<svg viewBox="0 0 24 24" class="f"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M15.4 8.4A4.4 4.4 0 1 0 15.4 15.6M7 10.7h5.8M7 13.3h5.8" stroke="var(--card)" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>',
@@ -878,6 +887,7 @@ let J = null;          // Beitritt
 let F = null;          // Vorschlagsformular: { id:'new'|actId, cat, title, desc, day, time, kind, place, stop }
 let Pf = null;         // Profil-Formular (Name, Farbe, PIN)
 let Cf = null;         // Kosten-Formular
+let Bf = null;         // Buchungs-Formular
 let Ed = null;         // „Reise bearbeiten“ (Kopie von Name, Zeitraum, Zielen, Anreise, Bereichen)
 let Rv = null;         // Reservierung: { id, t, p }
 let infoOpen = false, infoSeg = 'wx';
@@ -993,10 +1003,10 @@ function routeNow() {
 addEventListener('hashchange', route);
 
 /* ---------- Reise öffnen: erst prüfen, ob dieses Gerät dazugehört, dann live mitlesen ---------- */
-function closeTrip() { flushUndo(); if (T) { if (F || Cf || Rv) drafts[T.id] = { F, Cf, Rv, tab, foodView }; F = Cf = Rv = Pf = Ed = null; T.off.forEach(f => f()); T = null; cmOpen.clear(); shopOpen.clear(); kOpen.clear(); stopF = ''; sortF = { act: '', food: '' }; planPast = false; infoOpen = false; } }
+function closeTrip() { flushUndo(); if (T) { if (F || Cf || Rv || Bf) drafts[T.id] = { F, Cf, Rv, Bf, tab, foodView }; F = Cf = Rv = Bf = Pf = Ed = null; T.off.forEach(f => f()); T = null; cmOpen.clear(); shopOpen.clear(); kOpen.clear(); stopF = ''; sortF = { act: '', food: '' }; planPast = false; infoOpen = false; } }
 async function openTrip(id) {
   if (T && T.id === id) return; closeTrip(); tab = 'act'; foodView = 'sug'; takeDraft(id); if (barReady) geo();   // jede Reise öffnet mit Aktivitäten (oder dort, wo ein offenes Formular wartet); geo setzt die Pille sofort auf den Reiter
-  const t = T = { id, t0: Date.now(), st: 'load', me: null, info: null, people: null, acts: null, sig: null, costs: null, gen: {}, tok: null, toks: [], off: [] };
+  const t = T = { id, t0: Date.now(), st: 'load', me: null, info: null, people: null, acts: null, sig: null, costs: null, books: [], gen: {}, tok: null, toks: [], off: [] };
   [8100, 20100].forEach(ms => setTimeout(() => { if (T === t && t.st === 'load') draw(); }, ms)); setTimeout(() => { if (T === t) selfHeal(t); }, 6000);
   if (!db) return;
   try { t.stage = 'Anmeldung'; await ready; t.stage = 'Mitgliedschaft'; const m = await getDoc(tdoc(id, 'members', uid)); if (T !== t) return; t.stage = 'Daten';
@@ -1008,6 +1018,7 @@ async function openTrip(id) {
     t.off.push(onSnapshot(tcol(id, 'acts'), s => { t.acts = []; s.forEach(d => { if (!gone(d.id)) t.acts.push({ id: d.id, ...d.data() }); }); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'signups'), s => { t.sig = []; s.forEach(d => t.sig.push(d.data())); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'costs'), s => { t.costs = []; s.forEach(d => { if (!gone(d.id)) t.costs.push({ id: d.id, ...d.data() }); }); live(t); }, e => { if (T === t) { t.costs = []; live(t); } }));
+    t.off.push(onSnapshot(tcol(id, 'books'), s => { t.books = []; s.forEach(d => { if (!gone(d.id)) t.books.push({ id: d.id, ...d.data() }); }); live(t); }, () => { if (T === t) { t.books = []; live(t); } }));
     t.off.push(onSnapshot(tdoc(id, 'lists', 'gen'), s => { t.gen = s.exists() ? s.data() : {}; live(t); }, () => {}));
     t.off.push(onSnapshot(tcol(id, 'invites'), s => { t.toks = []; s.forEach(d => t.toks.push({ id: d.id, ts: d.data().ts || 0 })); t.toks.sort((a, b) => b.ts - a.ts); t.tok = t.toks[0] && t.toks[0].id; if (t.tok) LS.add({ id, tok: t.tok }); }, () => {}));
   } catch (e) { if (T !== t) return; if (denied(e)) needJoin(t); else { console.error(e); t.st = 'err'; draw(); } }
@@ -1022,16 +1033,16 @@ function selfHeal(o) { if (o.st !== 'load' || offline() || document.hidden) retu
 function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Kosten', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
 // Gerät gehört (noch) nicht dazu: mit gemerktem Link zum Beitritt, sonst um den Link bitten
 function needJoin(t) { t.off.forEach(f => f()); t.off = []; const l = LS.one(t.id); if (l && l.tok) { T = null; go('#/e/' + t.id + '/' + l.tok); } else { t.st = 'nolink'; draw(); } }
-const areas = () => ({ food: true, shop: true, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}) });
+const areas = () => ({ food: true, shop: true, book: false, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}) });
 const shopOn = () => { const a = areas(); return !!(a.food && a.shop); };   // Einkaufsliste gehört zu Essen, lässt sich aber einzeln ausschalten (fehlt das Feld: an)
 const stops = () => ((T && T.info && T.info.stops) || []).filter(s => s && s.name);
 // Reiter je nach gewählten Bereichen; Wechsel baut die Leiste neu
 function setTabs() { const a = areas(), next = ALLTABS.filter(([k]) => k === 'act' || a[k]); if (next.map(x => x[0]).join() !== TABS.map(x => x[0]).join()) { TABS = next; if (!barMap) buildBar(); }
   if (!TABS.some(x => x[0] === tab)) { tab = 'act'; if (barReady) geo(); } }
 
-function takeDraft(id) { const d = drafts[id]; if (!d) return; delete drafts[id]; ({ F, Cf, Rv } = d); tab = d.tab; foodView = d.foodView; restoreDraft = true; }
+function takeDraft(id) { const d = drafts[id]; if (!d) return; delete drafts[id]; ({ F, Cf, Rv } = d); Bf = d.Bf || null; tab = d.tab; foodView = d.foodView; restoreDraft = true; }
 // Wiederhergestelltes Formular ins Bild holen (beim Bearbeiten steht es mitten in der Liste)
-function showDraft() { restoreDraft = false; if (view.n !== 'trip') return; draw(true); const el = document.querySelector('#app #form, #app #cform, #app .rvw'); if (el && F && F.id === 'new' && !Cf && !Rv) return; if (el) glideTo(el.getBoundingClientRect().top + scrollY - topGap() - 10); }
+function showDraft() { restoreDraft = false; if (view.n !== 'trip') return; draw(true); const el = document.querySelector('#app #form, #app #cform, #app #bform, #app .rvw'); if (el && F && F.id === 'new' && !Cf && !Rv && !Bf) return; if (el) glideTo(el.getBoundingClientRect().top + scrollY - topGap() - 10); }
 
 /* ---------- Beitritt über den Einladungs-Link ---------- */
 async function startJoin(t, tok) {
@@ -1075,7 +1086,7 @@ const WSTEPS = ['name', 'when', 'where', 'stay', 'travel', 'areas', 'mood', 'who
 const wizHash = n => '#/neu' + (n ? '/' + n : '');
 const wizPrev = w => { let n = w.step - 1; if (WSTEPS[n] === 'stay' && !w.stops.length) n--; return Math.max(0, n); };
 function wizGo(n) { Wz.reach = Math.max(Wz.reach || 0, n); go(wizHash(n)); }
-const newWizard = () => ({ step: 0, reach: 0, name: '', from: '', to: '', stops: [], travel: '', tnote: '', areas: { food: true, shop: true, cost: true, plan: true, map: true }, mood: 'meer', icon: '', me: '', pin: '', col: PALETTE[0], busy: false, err: '' });
+const newWizard = () => ({ step: 0, reach: 0, name: '', from: '', to: '', stops: [], travel: '', tnote: '', areas: { food: true, shop: true, book: true, cost: true, plan: true, map: true }, mood: 'meer', icon: '', me: '', pin: '', col: PALETTE[0], busy: false, err: '' });
 async function createTrip() { const w = Wz; if (w.busy) return; const me = w.me.trim();
   if (!me) { w.err = 'Bitte gib deinen Namen ein.'; return draw(true); } if (!PIN_OK(w.pin)) { w.err = 'Die PIN braucht 4 bis 8 Ziffern.'; return draw(true); }
   if (!db) { w.err = 'outbndr ist noch nicht eingerichtet.'; return draw(true); }
@@ -1187,11 +1198,11 @@ function tabDot(k) { if (!T || T.st !== 'ok') return false;
 function draw(force) {
   if (!force && (inField() || slides)) { pending = true; return; }   // während jemand tippt, nichts neu aufbauen (iPhone würde die Tastatur schließen)
   pending = false; drawnDay = today();
-  if (!F && !Cf && !Rv && !(Ed && Ed.d)) formY = null;   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
+  if (!F && !Cf && !Rv && !Bf && !(Ed && Ed.d)) formY = null;   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
   const A = $('app'), key = view.n + '|' + (view.n === 'new' ? Wz.step : '') + '|' + (T ? T.st : '') + '|' + (J ? J.st : ''), fresh = key !== lastKey; lastKey = key;
   const act = document.activeElement, fk = act && A.contains(act) && act.dataset.k, sel = fk && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null;
   const inTrip = view.n === 'trip' && T && T.st === 'ok';
-  if (inTrip) { if (F && F.id !== 'new' && !alive(F.id)) F = null; if (Rv && !alive(Rv.id)) Rv = null; if (Cf && Cf.id && !T.costs.some(c => c.id === Cf.id)) Cf = null; }
+  if (inTrip) { if (F && F.id !== 'new' && !alive(F.id)) F = null; if (Rv && !alive(Rv.id)) Rv = null; if (Cf && Cf.id && !T.costs.some(c => c.id === Cf.id)) Cf = null; if (Bf && Bf.id && !T.books.some(x => x.id === Bf.id)) Bf = null; }
   // Listen gleiten statt zu springen: bei Live-Daten und wenn eine Aktion es anmeldet (flipNext); nicht beim Auf-/Zuklappen (das bewegt selbst)
   const fkey = inTrip ? T.id + '|' + tab + '|' + foodView : '', sn = (!force || flipNext) && !fresh && !tabSw && fkey && fkey === flipKeyLast ? flipSnap() : null; flipNext = false; flipKeyLast = fkey;
   const hadInfo = !!A.querySelector('.hinfo');
@@ -1272,7 +1283,7 @@ const moodsHTML = cur => '<div class="moods">' + MOODS.map(m => `<button class="
 // Symbole auf dem Verlauf der gewählten Stimmung, damit man sieht, wie beides zusammen aussieht
 const iconsHTML = (m, ic) => { const cur = iconOf(m, ic); return `<p class="sec">Symbol</p><div class="icons">` + Object.keys(MICON).map(k => `<button class="icn lq${k === cur ? ' on' : ''}" type="button" data-icon="${k}" style="background:${moodG(m)}" aria-label="Symbol ${k}" aria-pressed="${k === cur}">${SV(MICON[k])}<span class="gl"></span></button>`).join('') + '</div>'; };
 function moodHTML() { return `<div class="hd"><h1>Stimmung</h1><p class="sub">Farbe und Symbol für alle bei „${esc(T.info.name)}“</p></div>${isAdmin() ? moodsHTML(T.info.mood) + iconsHTML(T.info.mood, T.info.icon) : '<p class="hint c">Nur Admins können die Stimmung ändern.</p>'}`; }
-const AREAS = [['food', 'Essen', 'Kochen und Restaurants vorschlagen und abstimmen'], ['shop', 'Einkaufsliste', 'Gemeinsame Liste, auch je Kochvorschlag'], ['cost', 'Kosten teilen', 'Wer hat was bezahlt, wer schuldet wem'], ['plan', 'Mein Plan', 'Wobei ich dabei bin, nach Tagen sortiert'], ['map', 'Karte', 'Alle Orte auf einer Karte']];
+const AREAS = [['food', 'Essen', 'Kochen und Restaurants vorschlagen und abstimmen'], ['shop', 'Einkaufsliste', 'Gemeinsame Liste, auch je Kochvorschlag'], ['book', 'Buchungen', 'Flüge, Unterkünfte und Transfers mit Preis und Summen'], ['cost', 'Kosten teilen', 'Wer hat was bezahlt, wer schuldet wem'], ['plan', 'Mein Plan', 'Wobei ich dabei bin, nach Tagen sortiert'], ['map', 'Karte', 'Alle Orte auf einer Karte']];
 // „Einkaufsliste“ gehört zu Essen: ist Essen aus, bleibt die Zeile stehen, aber aus und ausgegraut (Wunsch Lars 16.11.2026; vorher verschwand sie)
 const areasHTML = a => '<div class="rows form">' + AREAS.map(([k, t, s]) => { const off = k === 'shop' && !a.food, on = !!a[k] && !off; return `<button class="swr" type="button" data-area="${k}" role="switch" aria-checked="${on}"${off ? ' disabled' : ''}><span class="gr">${t}<small>${s}</small></span><span class="sw${on ? ' on' : ''}"></span></button>`; }).join('') + '</div>';
 const kindChips = (cur, attr) => '<div class="ch">' + Object.entries(KIND).map(([k, v]) => `<button type="button" ${attr}="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${v[0]}</button>`).join('') + '</div>';
@@ -1482,6 +1493,7 @@ function tripHTML() {
   if (tab === 'act') h += listHTML(false);
   else if (tab === 'food' && !shopOn()) h += listHTML(true);
   else if (tab === 'food') h += `<div class="seg2" data-seg="food"><span class="ind2"></span><button type="button" data-fseg="sug" class="${foodView === 'sug' ? 'on' : ''}">Vorschläge</button><button type="button" data-fseg="shop" class="${foodView === 'shop' ? 'on' : ''}">Einkaufsliste</button></div>` + (foodView === 'shop' ? shopHTML() : listHTML(true));
+  else if (tab === 'book') h += bookHTML();
   else if (tab === 'cost') h += costHTML();
   else if (tab === 'plan') h += planHTML();
   return h; }
@@ -1693,7 +1705,7 @@ function editHTML() { if (!isAdmin()) return `<div class="hd"><h1>Reise</h1><p c
 
 /* ---------- Eingaben merken (überleben jeden Neuaufbau) ---------- */
 function objFor(el) { const o = el.dataset.o;
-  if (o === 'cf') return Cf; if (o === 'cfs') return Cf && (Cf.sh = Cf.sh || {}); if (o === 'pf') return Pf; if (o === 'ed') return Ed; if (o === 'rv') return Rv;
+  if (o === 'cf') return Cf; if (o === 'bf') return Bf; if (o === 'cfs') return Cf && (Cf.sh = Cf.sh || {}); if (o === 'pf') return Pf; if (o === 'ed') return Ed; if (o === 'rv') return Rv;
   if (o === 'wst') { const s = Wz.stops.find(x => x.id === el.dataset.sid); if (!s) return null; return s.stay = s.stay || {}; }
   if (o === 'ed2') return Ed && Ed.d;
   if (o === 'ed2y') return Ed && Ed.d ? (Ed.d.stay = Ed.d.stay || {}) : null;
@@ -1763,6 +1775,8 @@ $('app').addEventListener('click', async e => {
   const lk = e.target.closest('[data-lkind]'); if (lk && Ed && Ed.d) { Ed.d.kind = lk.dataset.lkind; draw(true); return; }
   const lw = e.target.closest('[data-lwho]'); if (lw && Ed && Ed.d) { const w = Ed.d.who = Ed.d.who || [], i = w.indexOf(lw.dataset.lwho); i >= 0 ? w.splice(i, 1) : w.push(lw.dataset.lwho); draw(true); return; }
   const kd = e.target.closest('[data-kind]'); if (kd && F) { F.kind = F.kind === kd.dataset.kind ? '' : kd.dataset.kind; draw(true); return; }
+  const bk = e.target.closest('[data-bkind]'); if (bk && Bf) { Bf.kind = bk.dataset.bkind; Bf.err = ''; draw(true); return; }
+  const bs = e.target.closest('[data-bsw]'); if (bs && Bf) { const k = bs.dataset.bsw; Bf[k] = !Bf[k]; swSlide(bs, Bf[k]); return; }
   const cf = e.target.closest('[data-cfor]'); if (cf && Cf) { const i = Cf.for.indexOf(cf.dataset.cfor); i >= 0 ? Cf.for.splice(i, 1) : Cf.for.push(cf.dataset.cfor); draw(true); return; }
   const is = e.target.closest('[data-iseg]'); if (is) { if (infoSeg !== is.dataset.iseg) segSwitch(is, () => { infoSeg = is.dataset.iseg; }); return; }
   const fs = e.target.closest('[data-fseg]'); if (fs) { if (foodView !== fs.dataset.fseg) segSwitch(fs, () => { foodView = fs.dataset.fseg; F = null; }); return; }
@@ -1829,6 +1843,13 @@ $('app').addEventListener('click', async e => {
   if (a === 'cown') { Cf.own = !Cf.own; Cf.err = ''; return draw(true); }
   if (a === 'cedit') { const c = T.costs.find(x => x.id === b.dataset.cid); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); Cf = { id: c.id, t: c.title, amt: (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {} }; draw(true); openForm('#cform'); return; }
   if (a === 'cdel') return delCost(b.dataset.cid);
+  // Buchungen
+  if (a === 'badd') { Bf = { kind: 'flug', title: '', d1: '', d2: '', t1: '', t2: '', from: '', to: '', amt: '', ok: true, paid: true, note: '' }; draw(true); openForm('#bform', '#bt'); return; }
+  if (a === 'bx') { if (!await keepOrDrop(Bf)) return; return closeForm('#bform', () => { Bf = null; }); }
+  if (a === 'bsave') return saveBook();
+  if (a === 'bedit') { const x = T.books.find(y => y.id === b.dataset.bid); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '' }; draw(true); openForm('#bform'); return; }
+  if (a === 'bdel') return delBook(b.dataset.bid);
+  if (a === 'bcost') { const f = Bf, amt = parseAmt(f.amt); Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: f.title.trim(), amt: amt > 0 ? (amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people) }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); return; }
   if (a === 'ctick') { const r = b.closest('[data-tf]'); return tickPay(r.dataset.tf, r.dataset.tt, +r.dataset.amt); }
   if (a === 'kfold') { const k = b.dataset.k2; return foldRow(kOpen.has(k), v => { v ? kOpen.add(k) : kOpen.delete(k); }, `#app [data-kg="${k}"]`, `#app [data-k2="${k}"] svg`); }
   if (a === 'goto') return goToCard(b.dataset.aid);
@@ -1876,7 +1897,7 @@ function glideTo(y, done) { const A = $('app'), max = document.documentElement.s
 // Formular öffnen: Formular steht sofort in voller Größe (das iPhone rechnet dann richtig), blendet ein, die Seite gleitet so,
 // dass es direkt unter der Leiste oben steht; erstes Feld bekommt sofort den Fokus (noch im Tipp, sonst keine Tastatur)
 let formY = null;
-function openForm(el, fsel) { [F, Cf, Rv, Ed && Ed.d].forEach(baseline); el = q(el); if (!el) return; if (formY == null) formY = scrollY;
+function openForm(el, fsel) { [F, Cf, Rv, Bf, Ed && Ed.d].forEach(baseline); el = q(el); if (!el) return; if (formY == null) formY = scrollY;
   if (!calm()) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: MO.on });
   glideTo(el.getBoundingClientRect().top + scrollY - topGap());
   const f = fsel && document.querySelector(fsel); if (f) f.focus({ preventScroll: true }); }
@@ -1983,6 +2004,62 @@ async function archShop() { const ids = [GEN, ...T.acts.filter(a => a.cat === 'f
   try { const b = writeBatch(db); for (const [id, xs] of todo) { const u = {}; xs.forEach(x => { u['shop.' + x.k + '.arch'] = now;
       shopItems(id, true).filter(o => fold(o.t) === fold(x.t)).forEach(o => { u['shop.' + o.k] = deleteField(); }); });   // gleicher Text nie doppelt im Archiv
     b.update(shopRef(id), u); } await wrote(b.commit(), 'Im Archiv'); } catch (e) { console.error(e); toast(FAIL); } }
+
+/* ---------- Buchungen: Flüge, Unterkünfte, Transfers mit Preis, Stand und Summen (Wunsch Lars 7.12.2026, wie seine Reise-Tabelle) ---------- */
+const BKIND = { flug: ['Flug', 'Flüge', KIND.flug[1], 'z. B. TK1506'], hotel: ['Unterkunft', 'Unterkünfte', '<path d="M4 11 12 4l8 7v9H4zM10 20v-5h4v5"/>', 'z. B. W Kuala Lumpur'],
+  trans: ['Transfer', 'Transfers', KIND.bus[1], 'z. B. Bus nach Kuala Tahan'], other: ['Sonstiges', 'Sonstiges', '<path d="M4 7h16v3.2a1.8 1.8 0 0 0 0 3.6V17H4v-3.2a1.8 1.8 0 0 0 0-3.6zM14.5 7v10"/>', 'z. B. Mietwagen, Tickets'] };
+const bkOf = b => Object.hasOwn(BKIND, b.kind) ? b.kind : 'other';
+const bAmt = b => Number.isInteger(b.amt) && b.amt > 0 ? b.amt : 0;
+const BOOKS = () => (T.books || []).filter(b => b.title && !gone(b.id)).sort((x, y) => (DAY_OK(x.d1) ? x.d1 : '9').localeCompare(DAY_OK(y.d1) ? y.d1 : '9') || String(x.t1 || '99').localeCompare(String(y.t1 || '99')) || (x.ts || 0) - (y.ts || 0));
+const nights = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+function bookSub(b) { const k = bkOf(b), out = [];
+  if (DAY_OK(b.d1)) out.push(k === 'hotel' && DAY_OK(b.d2) && b.d2 > b.d1 ? shortRange(b.d1, b.d2) + ' · ' + nights(b.d1, b.d2) + (nights(b.d1, b.d2) === 1 ? ' Nacht' : ' Nächte') : dayName(b.d1));
+  if (b.t1 && k !== 'hotel') out.push(b.t2 ? b.t1 + '–' + b.t2 : b.t1 + ' Uhr');
+  if (b.from || b.to) out.push(b.from && b.to ? b.from + ' → ' + b.to : b.from || b.to);
+  return out.join(' · '); }
+function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length;
+  let h = Bf && !Bf.id ? bookForm() : `<div class="btns" style="margin:0 0 14px"><button class="btn lq" type="button" data-a="badd">${SY.plus}<span>Buchung eintragen</span><span class="gl"></span></button></div>`;
+  if (!list.length) return h + (Bf && Bf.id ? bookForm() : '') + `<div class="card"><div class="empty"><b>Noch keine Buchungen</b>Trag Flüge, Unterkünfte und Transfers ein. outbndr zählt zusammen, was die Reise kostet und was noch offen ist.</div></div>`;
+  const total = list.reduce((s, b) => s + bAmt(b), 0), cats = Object.keys(BKIND).map(k => [k, list.filter(b => bkOf(b) === k)]).filter(x => x[1].length);
+  const unpaid = list.filter(b => b.paid === false), unbooked = list.filter(b => b.ok === false);
+  h += `<div class="card" style="margin-bottom:14px"><div class="c"><div class="kst"><small>Gesamt</small><b>${eur(total)}</b>${n > 1 ? `<p>pro Person ${eur(Math.round(total / n))} · bei ${n} Personen</p>` : ''}</div></div></div>`;
+  h += `<p class="sec">Summen</p><div class="rows">` + cats.map(([k, l]) => { const s = l.reduce((x, b) => x + bAmt(b), 0);
+    return `<div class="krow"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${BKIND[k][1]}</b><span class="amt">${eur(s)}</span></span><small>${l.length} ${l.length === 1 ? 'Buchung' : 'Buchungen'}</small></span></div>`; }).join('');
+  if (unpaid.length) h += `<div class="krow"><span class="bic o">${SV(MP.clock)}</span><span class="gr"><span class="bl"><b>Noch nicht bezahlt</b><span class="amt">${eur(unpaid.reduce((x, b) => x + bAmt(b), 0))}</span></span><small>${esc(unpaid.map(b => b.title).join(', '))}</small></span></div>`;
+  if (unbooked.length) h += `<div class="krow"><span class="bic o">${SV(MP.help)}</span><span class="gr"><span class="bl"><b>Noch nicht gebucht</b><span class="amt">${eur(unbooked.reduce((x, b) => x + bAmt(b), 0))}</span></span><small>${esc(unbooked.map(b => b.title).join(', '))}</small></span></div>`;
+  h += '</div>';
+  h += `<p class="sec">Alle Buchungen</p><div class="rows">` + list.map(b => { if (Bf && Bf.id === b.id) return `</div>${bookForm()}<div class="rows">`; const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && 'Noch nicht gebucht', b.paid === false && 'Noch nicht bezahlt'].filter(Boolean);
+    return `<button class="krow bk" type="button" data-a="bedit" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(t => `<i>${t}</i>`).join('')}</span>` : ''}</span></button>`; }).join('') + '</div>';
+  return h.replace(/<div class="rows"><\/div>/g, ''); }
+function bookForm() { const f = Bf, k = f.kind, hotel = k === 'hotel', ride = k === 'flug' || k === 'trans', inp = (id, fld, lab, at = '') => `<div><label class="fl" for="${id}">${lab}</label><input class="fi" id="${id}" data-k="${id}" data-o="bf" data-f="${fld}" value="${esc(f[fld] || '')}" ${at}></div>`;
+  return `<div class="form" id="bform"><h3>${f.id ? 'Buchung bearbeiten' : 'Neue Buchung'}</h3><span class="fl">Was ist es?</span><div class="ch">${Object.entries(BKIND).map(([x, v]) => `<button type="button" data-bkind="${x}" class="${k === x ? 'on' : ''}" aria-pressed="${k === x}">${v[0]}</button>`).join('')}</div>
+    <label class="fl" for="bt">${hotel ? 'Name der Unterkunft' : k === 'flug' ? 'Flugnummer oder Name' : 'Name'}</label><input class="fi" id="bt" data-k="bt" data-o="bf" data-f="title" maxlength="80" autocapitalize="sentences" placeholder="${esc(BKIND[k][3])}" value="${esc(f.title)}">
+    ${hotel ? `<div class="f2">${inp('bd1', 'd1', 'Anreise', 'type="date"')}${inp('bd2', 'd2', 'Abreise', `type="date"${DAY_OK(f.d1) ? ` min="${f.d1}"` : ''}`)}</div>${inp('bfr', 'from', 'Ort', 'maxlength="60" placeholder="z. B. Kuala Lumpur"')}`
+      : `${inp('bd1', 'd1', 'Datum', 'type="date"')}${ride ? `<div class="f2">${inp('bt1', 't1', 'Ab', 'type="time"')}${inp('bt2', 't2', 'An', 'type="time"')}</div><div class="f2">${inp('bfr', 'from', 'Von', 'maxlength="60" placeholder="z. B. NUE"')}${inp('bto', 'to', 'Nach', 'maxlength="60" placeholder="z. B. IST"')}</div>` : inp('bfr', 'from', 'Ort', 'maxlength="60"')}`}
+    <label class="fl" for="ba">Preis in Euro</label><input class="fi" id="ba" data-k="ba" data-o="bf" data-f="amt" inputmode="decimal" placeholder="z. B. 812,30" value="${esc(f.amt)}">
+    <p class="hint">Leer lassen, wenn der Preis schon bei einer anderen Buchung steht, z. B. beim Hinflug für alle Flüge.</p>
+    <div class="rows form" style="margin-top:12px">${[['ok', 'Gebucht'], ['paid', 'Bezahlt']].map(([x, t]) => `<button class="swr" type="button" data-bsw="${x}" role="switch" aria-checked="${!!f[x]}"><span class="gr">${t}</span><span class="sw${f[x] ? ' on' : ''}"></span></button>`).join('')}</div>
+    ${inp('bn', 'note', 'Notiz', 'maxlength="300" autocapitalize="sentences" placeholder="z. B. Wird am 24.6. eingezogen"')}
+    ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="bx">Abbrechen</button><button class="btn" type="button" data-a="bsave">Speichern</button></div>
+    ${f.id && areas().cost && parseAmt(f.amt) > 0 ? `<button class="txb" type="button" data-a="bcost" style="margin:8px 4px 0">${SY.plus.replace('<svg', '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;vertical-align:-2px;margin-right:6px"')}Als Ausgabe eintragen</button>` : ''}
+    ${f.id ? `<button class="btn dz s" type="button" data-a="bdel" data-bid="${esc(f.id)}" style="margin-top:10px">Buchung löschen</button>` : ''}</div>`; }
+async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad = m => { f.err = m; draw(true); };
+  const title = String(f.title || '').trim(); if (!title) return bad('Bitte schreib, was gebucht ist.');
+  const raw = String(f.amt || '').trim(); let amt = 0;
+  if (raw) { amt = parseAmt(raw); if (!(amt >= 0)) return bad('Bitte den Preis so eingeben: 12,50 oder 1.234,56.'); if (amt >= 100000000) return bad('Höchstens 999.999,99 € pro Buchung.'); }
+  const k = Object.hasOwn(BKIND, f.kind) ? f.kind : 'other', hotel = k === 'hotel', ride = k === 'flug' || k === 'trans';
+  if (hotel && DAY_OK(f.d1) && DAY_OK(f.d2) && f.d2 < f.d1) return bad('Die Abreise liegt vor der Anreise.');
+  const data = { kind: k, title: title.slice(0, 80), ok: !!f.ok, paid: !!f.paid }, put = (x, v, n) => { v = String(v || '').trim().slice(0, n); if (v) data[x] = v; };
+  if (DAY_OK(f.d1)) data.d1 = f.d1; if (hotel && DAY_OK(f.d2)) data.d2 = f.d2;
+  if (ride) { if (/^\d\d:\d\d$/.test(f.t1 || '')) data.t1 = f.t1; if (/^\d\d:\d\d$/.test(f.t2 || '')) data.t2 = f.t2; put('to', f.to, 60); }
+  put('from', f.from, 60); put('note', f.note, 300); if (amt > 0) data.amt = amt;
+  const t = T; Bf = null; closeForm('#bform');
+  try { if (f.id) { const old = t.books.find(x => x.id === f.id); if (!old) return toast('Die Buchung gibt es nicht mehr');
+      await wrote(setDoc(tdoc(t.id, 'books', f.id), { ...data, by: old.by, ts: old.ts || Date.now(), ets: Date.now(), eby: t.me }), 'Gespeichert'); }
+    else { const id = rid(16); flash = id; await wrote(setDoc(tdoc(t.id, 'books', id), { ...data, by: t.me, ts: Date.now() }), 'Eingetragen'); } }
+  catch (e) { console.error(e); toast(FAIL); if (T === t && !Bf) { Bf = f; draw(true); } } }
+function delBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; const t = T; Bf = null; formY = null; t.books = t.books.filter(y => y.id !== id);
+  softDel([id], () => deleteDoc(tdoc(t.id, 'books', id)), () => { if (T === t && !t.books.some(y => y.id === id)) t.books.push(x); }); }
 
 /* ---------- Kosten speichern ---------- */
 async function saveCost() { const f = Cf; if (!f) return; const amt = parseAmt(f.amt);
@@ -2254,7 +2331,7 @@ function drawBar() {
 }
 function select(k) { if (barMap) return mapFilter(k);
   if (k === tab) { scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); return; }
-  mark(); navTo('tab', () => { tab = k; F = null; Cf = null; Rv = null; shownNew = new Set(); if (k === 'food') foodView = 'sug'; tabSw = true; draw(true); scrollTo(0, 0); }); }
+  mark(); navTo('tab', () => { tab = k; F = null; Cf = null; Rv = null; Bf = null; shownNew = new Set(); if (k === 'food') foodView = 'sug'; tabSw = true; draw(true); scrollTo(0, 0); }); }
 let drag = null;
 const glowAt = e => { const r = bar.getBoundingClientRect(); bar.style.setProperty('--gx', (e.clientX - r.left) + 'px'); bar.style.setProperty('--gy', (e.clientY - r.top) + 'px'); };
 bar.addEventListener('pointerdown', e => {

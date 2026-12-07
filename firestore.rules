@@ -1,4 +1,5 @@
 rules_version = '2';
+// Fassung v7 (7.12.2026): Buchungen (Flüge, Unterkünfte, Transfers mit Preis und Stand), alle Mitreisenden dürfen eintragen und ändern
 // Fassung v6 (16.11.2026): Eine Person anlegen kann nur ein Gerät, dessen Einladungs-Link noch gilt (Entfernte konnten sich sonst nach „Neuer Link“ mit eigenem Programm selbst wieder anlegen)
 // Fassung v5 (13.11.2026): Reise darf ein eigenes Symbol haben (Feld icon)
 // Fassung v4 (13.11.2026): Beim Löschen der ganzen Reise darf der Admin auch die eigene Person mitlöschen (sonst blieb der Name liegen)
@@ -12,6 +13,7 @@ rules_version = '2';
 //   trips/{t}/people/{pid}/priv/pin   PIN-Prüfwert der Person – für niemanden lesbar, nur die Regeln vergleichen
 //   trips/{t}/acts, signups      Vorschläge und „dabei“/Daumen
 //   trips/{t}/costs              Ausgaben und Ausgleichszahlungen
+//   trips/{t}/books              Buchungen (Flug, Unterkunft, Transfer, Sonstiges)
 //   trips/{t}/lists/gen          allgemeine Einkaufsliste
 // Wird die Reise gelöscht, verlieren alle sofort den Zugriff (isDevice prüft, ob es sie noch gibt).
 service cloud.firestore {
@@ -62,6 +64,15 @@ service cloud.firestore {
       function costOk(d) {
         return d.title is string && d.title.size() > 0 && d.title.size() <= 120 && d.amt is int && d.amt > 0 && d.amt < 10000000
           && d.by is string && d.get('for', []) is list && d.get('for', []).size() > 0 && d.get('for', []).size() <= 60;
+      }
+      function bookOk(d) {
+        return d.keys().hasOnly(['kind', 'title', 'd1', 'd2', 't1', 't2', 'from', 'to', 'amt', 'ok', 'paid', 'note', 'by', 'ts', 'ets', 'eby'])
+          && d.kind in ['flug', 'hotel', 'trans', 'other'] && d.title is string && d.title.size() > 0 && d.title.size() <= 80 && d.by is string
+          && d.get('amt', 1) is int && d.get('amt', 1) > 0 && d.get('amt', 1) < 100000000
+          && d.get('d1', '') is string && d.get('d1', '').size() <= 10 && d.get('d2', '') is string && d.get('d2', '').size() <= 10
+          && d.get('t1', '') is string && d.get('t1', '').size() <= 5 && d.get('t2', '') is string && d.get('t2', '').size() <= 5
+          && d.get('from', '') is string && d.get('from', '').size() <= 60 && d.get('to', '') is string && d.get('to', '').size() <= 60
+          && d.get('note', '') is string && d.get('note', '').size() <= 300 && d.get('ok', true) is bool && d.get('paid', true) is bool;
       }
 
       // Die Reise sieht nur, wer dabei ist oder gerade mit gültigem Link beitritt; auflisten kann niemand
@@ -139,6 +150,14 @@ service cloud.firestore {
           && (resource.data.cby == myPid() || resource.data.by == myPid() || isAdmin());
         allow delete: if isIn() && (resource.data.cby == myPid() || resource.data.by == myPid() || isAdmin()
           || (resource.data.get('kind', '') == 'pay' && myPid() in resource.data.get('for', [])));
+      }
+
+      match /books/{id} {
+        allow read: if isIn();
+        allow create: if isIn() && okId(id) && request.resource.data.by == myPid() && bookOk(request.resource.data);
+        // ändern und löschen: alle Mitreisenden (gemeinsame Planung); wer eingetragen hat, bleibt gleich
+        allow update: if isIn() && bookOk(request.resource.data) && request.resource.data.by == resource.data.by;
+        allow delete: if isIn();
       }
 
       match /lists/{id} {
