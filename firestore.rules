@@ -66,14 +66,16 @@ service cloud.firestore {
           && d.by is string && d.get('for', []) is list && d.get('for', []).size() > 0 && d.get('for', []).size() <= 60;
       }
       function bookOk(d) {
-        return d.keys().hasOnly(['kind', 'title', 'd1', 'd2', 't1', 't2', 'from', 'to', 'amt', 'ok', 'paid', 'note', 'cid', 'by', 'ts', 'ets', 'eby'])
+        return d.keys().hasOnly(['kind', 'title', 'd1', 'd2', 't1', 't2', 'from', 'to', 'amt', 'ok', 'paid', 'note', 'cid', 'addr', 'link', 'lat', 'lng', 'by', 'ts', 'ets', 'eby'])
           && d.kind in ['flug', 'hotel', 'trans', 'other'] && d.title is string && d.title.size() > 0 && d.title.size() <= 80 && d.by is string
           && d.get('amt', 1) is int && d.get('amt', 1) > 0 && d.get('amt', 1) < 100000000
           && d.get('d1', '') is string && d.get('d1', '').size() <= 10 && d.get('d2', '') is string && d.get('d2', '').size() <= 10
           && d.get('t1', '') is string && d.get('t1', '').size() <= 5 && d.get('t2', '') is string && d.get('t2', '').size() <= 5
           && d.get('from', '') is string && d.get('from', '').size() <= 60 && d.get('to', '') is string && d.get('to', '').size() <= 60
           && d.get('note', '') is string && d.get('note', '').size() <= 300 && d.get('ok', true) is bool && d.get('paid', true) is bool
-          && d.get('cid', '') is string && d.get('cid', '').size() <= 40;
+          && d.get('cid', '') is string && d.get('cid', '').size() <= 40
+          && d.get('addr', '') is string && d.get('addr', '').size() <= 200 && d.get('link', '') is string && d.get('link', '').size() <= 500
+          && d.get('lat', 0) is number && d.get('lng', 0) is number;
       }
 
       // Die Reise sieht nur, wer dabei ist oder gerade mit gültigem Link beitritt; auflisten kann niemand
