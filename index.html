@@ -1316,27 +1316,24 @@ function joinHTML() { const j = J;
     <div class="btns"><button class="btn lq" type="button" data-a="jgo"${j.busy ? ' disabled' : ''}>${j.busy ? 'Einen Moment …' : 'Mitplanen'}<span class="gl"></span></button></div>
     <p class="hint c">Schon dabei? Mit gleichem Namen und gleicher PIN kommt dein Profil auf dieses Gerät.</p></div>`; }
 
-/* ---------- Reise-Info: Wetter · Unterkunft · Anreise ---------- */
+/* ---------- Wetter (früher Reise-Info; alte Unterkunft/Anreise nur bis zur Übernahme in Buchungen) ---------- */
 function infoParts() { const st = stops(), stays = st.filter(s => s.stay && (s.stay.name || s.stay.link || s.stay.addr || s.stay.note)), tr = (T.info.travel || []).filter(x => x && (x.kind || x.title));
-  // Buchungen erscheinen hier zum Nachschlagen (ohne Preise); was schon unter Ziele/Anreise steht, nicht doppelt
-  { const bl = bookOrder(BOOKS()), has = (l, f, t) => l.some(x => nrm(f(x)) === nrm(t));
-    bl.filter(b => bkOf(b) === 'hotel' && !has(stays, x => x.stay.name, b.title)).forEach(b => stays.push({ name: b.from || 'Unterkunft', from: DAY_OK(b.d1) ? b.d1 : '', to: DAY_OK(b.d2) ? b.d2 : '', bk: 1, stay: { name: b.title, addr: b.addr || '', link: b.link || '', note: b.note || '', ...(typeof b.lat === 'number' ? { lat: b.lat, lng: b.lng } : {}), q: [b.title, b.from].filter(Boolean).join(', ') } }));
-    bl.filter(b => (bkOf(b) === 'flug' || bkOf(b) === 'trans') && !has(tr, x => x.title, b.title)).forEach(b => tr.push({ kind: bkOf(b), title: b.title, from: b.from, to: b.to, date: DAY_OK(b.d1) ? b.d1 : '', time: b.t1 ? (b.t2 ? b.t1 + '–' + b.t2 : b.t1) : '', bk: 1 }));
-    stays.sort((x, y) => (x.from || '9').localeCompare(y.from || '9')); if (tr.some(x => x.bk)) tr.sort((x, y) => (x.date || '9').localeCompare(y.date || '9')); }
+  // Unterkunft und Anreise stehen unter Buchungen; hier nur alte Einträge, bis ein Admin sie übernommen hat (migrate)
   return { st, geo: st.filter(s => typeof s.lat === 'number'), stays, tr }; }
 // Auf der Reiseseite: eine Zeile mit Pfeil (wie in den Einstellungen), die zur Reise-Info führt
 function infoHTML() { const { st, geo, stays, tr } = infoParts();
-  if (LAY !== 'A') { if (!geo.length && !stays.length && !tr.length) return isAdmin() ? `<button class="hinfo lq" type="button" data-a="edit">${SY.pin}<span>Ziel, Unterkunft, Anreise ergänzen</span>${CHR}<span class="gl"></span></button>` : '';
-    let w = null; if (geo.length) { w = wxFor(geo[0]).cur; }   // links Wetter, rechts wohin es geht (wie iOS); ohne Wetter nur Stecknadel + Titel
-    return `<button class="hinfo lq" type="button" data-a="infopage">${w ? `<b>${wxIcon(w.c, '')}${esc(w.t)}°</b><span>Reise-Info</span>` : `${SY.pin}<span>Reise-Info</span>`}${CHR}<span class="gl"></span></button>`; }
+  if (LAY !== 'A') { if (!geo.length && !stays.length && !tr.length) return isAdmin() && !st.length ? `<button class="hinfo lq" type="button" data-a="edit">${SY.pin}<span>Ziel ergänzen</span>${CHR}<span class="gl"></span></button>` : '';
+    let w = null; if (geo.length) { w = wxFor(geo[0]).cur; }   // links Wetter jetzt, rechts grau „Wetter ›“
+    const lbl = geo.length ? 'Wetter' : 'Unterkunft und Anreise';
+    return `<button class="hinfo lq" type="button" data-a="infopage">${w ? `<b>${wxIcon(w.c, '')}${esc(w.t)}°</b><span>${lbl}</span>` : `${SY.pin}<span>${lbl}</span>`}${CHR}<span class="gl"></span></button>`; }
   if (!geo.length && !stays.length && !tr.length) return isAdmin() ? `<button class="navrow lq" type="button" data-a="edit"><span class="ic">${SY.pin}</span><span class="gr"><b>Reise-Info ergänzen</b><small style="white-space:normal">Ziel, Unterkunft, Anreise – daraus kommen Wetter und Karte</small></span>${CHR}<span class="gl"></span></button>` : '';
   let sum = [], ic = SY.pin; if (geo.length) { const w = wxFor(geo[0]); if (w.cur) { sum.push(w.cur.t + '° ' + geo[0].name); ic = wxIcon(w.cur.c, ''); } else sum.push(geo[0].name); if (st.length > 1) sum[0] += ' + ' + (st.length - 1); }
   if (stays.length) sum.push(stays[0].stay.name || 'Unterkunft'); if (tr.length) sum.push(KIND[tr[0].kind] ? KIND[tr[0].kind][0] : tr[0].title);
   return `<button class="navrow lq" type="button" data-a="infopage"><span class="ic">${ic}</span><span class="gr"><b>Reise-Info</b><small>${esc(sum.join(' · '))}</small></span>${CHR}<span class="gl"></span></button>`; }
 // Eigene Seite: Umschalter Wetter · Unterkunft · Anreise
 function infoPageHTML() { const { st, geo, stays, tr } = infoParts(), segs = [geo.length && ['wx', 'Wetter'], stays.length && ['stay', 'Unterkunft'], tr.length && ['tr', 'Anreise']].filter(Boolean);
-  let h = `<div class="hd"><h1>Reise-Info</h1><p class="sub">${esc(T.info.name)} · ${esc(range(T.info.from, T.info.to))}</p></div>`;
-  if (!segs.length) return h + `<div class="card"><div class="empty"><b>Noch keine Reise-Info</b>${isAdmin() ? 'Trag Ziel, Unterkunft und Anreise ein, dann stehen hier Wetter, Adressen und Fahrten.' : 'Sobald ein Admin Ziel, Unterkunft oder Anreise einträgt, steht es hier.'}</div></div>${isAdmin() ? `<div class="btns"><button class="btn lq" type="button" data-a="edit">Reise-Info ergänzen<span class="gl"></span></button></div>` : ''}`;
+  let h = `<div class="hd"><h1>${segs.length === 1 && segs[0][0] === 'wx' || !segs.length ? 'Wetter' : 'Reise-Info'}</h1><p class="sub">${esc(T.info.name)} · ${esc(range(T.info.from, T.info.to))}</p></div>`;
+  if (!segs.length) return h + `<div class="card"><div class="empty"><b>Noch kein Ziel</b>${isAdmin() ? 'Trag ein Ziel ein, dann steht hier das Wetter.' : 'Sobald ein Admin ein Ziel einträgt, steht hier das Wetter.'}</div></div>${isAdmin() ? `<div class="btns"><button class="btn lq" type="button" data-a="edit">Ziel ergänzen<span class="gl"></span></button></div>` : ''}`;
   if (!segs.some(x => x[0] === infoSeg)) infoSeg = segs[0][0];
   if (segs.length > 1) h += `<div class="seg2" data-seg="info"><span class="ind2"></span>${segs.map(([k, n]) => `<button type="button" data-iseg="${k}" class="${k === infoSeg ? 'on' : ''}" aria-pressed="${k === infoSeg}">${n}</button>`).join('')}</div>`;
   h += '<div>';
@@ -1346,9 +1343,9 @@ function infoPageHTML() { const { st, geo, stays, tr } = infoParts(), segs = [ge
       ${y.link && normLink(y.link) ? `<a class="gl2" href="${esc(normLink(y.link))}" target="_blank" rel="noopener"><span class="ic">${SY.out}</span><span>Zur Unterkunft</span>${CHR}</a>` : ''}${y.addr || ll || y.q ? `<a class="gl2" href="${esc(dirUrl(ll ? ll.join(',') : y.addr || y.q))}" target="_blank" rel="noopener"><span class="ic">${SY.pin}</span><span>Route dorthin</span>${CHR}</a>` : ''}</div>`; }).join('');
   if (infoSeg === 'tr') h += `<div class="glist">` + tr.map(x => { const k = x.kind === 'trans' ? ['Transfer', BKIND.trans[2]] : KIND[x.kind] || KIND.auto, who = (x.who || []).filter(id => T.people[id]);
       return `<div class="gl2"><span class="ic"><svg viewBox="0 0 24 24">${k[1]}</svg></span><span class="gr"><b>${esc(x.title || k[0])}</b><p>${esc([x.from && x.to ? x.from + ' → ' + x.to : x.from || x.to, x.date ? dayName(x.date) : '', x.time ? x.time + ' Uhr' : ''].filter(Boolean).join(' · ') || k[0])}</p>${x.note ? `<p style="white-space:pre-wrap">${linkify(x.note)}</p>` : ''}${who.length ? `<div style="display:flex;align-items:center;gap:8px;margin-top:8px">${avs(who, 6)}<p style="margin:0">${esc(names(who))}</p></div>` : ''}</span></div>`; }).join('') + `</div>`;
-  if (infoSeg === 'tr' || infoSeg === 'stay') h += `<p class="hint">Zum Nachschlagen. Eintragen und ändern geht unter „Buchungen“, dort stehen auch Preise und was noch offen ist.</p>`;
+  if (infoSeg === 'tr' || infoSeg === 'stay') h += `<p class="hint">Ältere Einträge. Sie wandern unter „Buchungen“, sobald ein Admin die Reise öffnet.</p>`;
   h += '</div>';
-  h += `<div class="btns"><button class="btn g lq" type="button" data-a="tobook2">${infoSeg === 'wx' ? 'Zu den Buchungen' : 'In Buchungen ändern'}<span class="gl"></span></button>${isAdmin() && infoSeg === 'wx' ? `<button class="btn g lq" type="button" data-a="edit">Ziele bearbeiten<span class="gl"></span></button>` : ''}</div>`;
+  if (isAdmin() && infoSeg === 'wx') h += `<div class="btns"><button class="btn g lq" type="button" data-a="edit">Ziele bearbeiten<span class="gl"></span></button></div>`;
   return h; }
 // Wetter je Ziel wie in der Wetter-App: jetzt, Höchst/Tiefst, darunter die Tage mit Temperatur-Balken.
 // Liegen unsere Tage dort in der Vorhersage, zeigen wir genau diese; sonst die nächsten 7 Tage mit Hinweis.
@@ -1437,7 +1434,7 @@ function headHTML() { const n = Object.keys(T.people).length, cd = countdown(T.i
 const tabSvg = k => { const t = document.querySelector(`#trow .tab[data-t="${k}"] svg`); return t ? t.outerHTML : ''; };
 function tourSteps() { const a = areas(), names = TABS.map(x => x[1]), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1] : names[0];
   return [
-    ['#app [data-a=infopage], #app .navrow, #app .hinfo', SY.pin, 'Reise-Info', 'Gehört zur ganzen Reise und steht darum auf jedem Reiter oben: Wetter an den Zielen, Unterkünfte und Anreise zum Nachschlagen. Eingetragen wird unter „Buchungen“.'],
+    ['#app [data-a=infopage], #app .navrow, #app .hinfo', SY.pin, 'Wetter', 'Oben auf jedem Reiter: das Wetter am Ziel. Antippen zeigt die Vorhersage für alle Ziele.'],
     ['#tbar', tabSvg('act'), TABS.length > 1 ? TABS.length + ' Bereiche' : 'Aktivitäten', `Unten wechselst du zwischen ${esc(list)}.${a.plan ? ' „Mein Plan“ zeigt deine Reise nach Tagen.' : ''}`],
     ...(a.book ? [['#trow .tab[data-t=book]', tabSvg('book'), 'Buchungen und Kosten', a.cost ? 'Unter Buchungen steht, was gebucht ist und was die Reise kostet. Unter Kosten rechnet outbndr aus, wer wem Geld schuldet.' : 'Unter Buchungen steht, was gebucht ist und was die Reise kostet.']] : []),
     ['#app [data-a=add], #fab:not([hidden])', SY.plus, 'Selbst vorschlagen', 'Hier schlägst du eine Aktivität vor. Unter Essen geht das genauso mit Koch- und Restaurant-Ideen.'],
