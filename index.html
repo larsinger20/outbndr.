@@ -526,7 +526,7 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .pic svg{width:18px;height:18px;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pic.f svg{stroke:var(--org)}
 .pic.b{background:var(--acb)}.pic.b svg{stroke:#fff}
-.prow .gr{-webkit-hyphens:auto;hyphens:auto}
+.prow .gr{-webkit-hyphens:manual;hyphens:manual;overflow-wrap:break-word}
 .seg2.s4 button{font-size:13px;padding:8px 2px}
 .card.hl{animation:hl 1.6s ease-out}
 @keyframes hl{0%,30%{box-shadow:0 0 0 3px var(--ac)}100%{box-shadow:0 0 0 3px transparent}}
@@ -796,7 +796,7 @@ const iconOf = (m, ic) => typeof ic === 'string' && Object.hasOwn(MICON, ic) ? i
 const micon = (m, ic) => SV(MICON[iconOf(m, ic)]);
 // Aufbau oben: 'A' wie bisher, 'B' ruhiger Kopf, 'C' ruhiger Kopf + Plus neben der Leiste + Karte oben (Probier-Seite, Lars wählt)
 let LAY = 'B';
-const ALLTABS = [['act', 'Aktivitäten'], ['food', 'Essen'], ['book', 'Buchungen'], ['cost', 'Kosten'], ['plan', 'Mein Plan']];
+const ALLTABS = [['act', 'Aktivitäten'], ['food', 'Essen'], ['book', 'Buchungen'], ['cost', 'Kosten'], ['plan', 'Ablauf']];
 let TABS = ALLTABS.slice(0, 2);
 const ICF = {
   book: '<svg viewBox="0 0 24 24" class="f"><path d="M9 7V5.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6V7" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="3" y="6.8" width="18" height="13.7" rx="3.2" fill="currentColor"/><path d="M8.2 6.8v13.7M15.8 6.8v13.7" stroke="var(--card)" stroke-width="1.5"/></svg>',
@@ -1038,7 +1038,7 @@ function selfHeal(o) { if (o.st !== 'load' || offline() || document.hidden) retu
 function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); migrate(t); if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Kosten', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
 // Gerät gehört (noch) nicht dazu: mit gemerktem Link zum Beitritt, sonst um den Link bitten
 function needJoin(t) { t.off.forEach(f => f()); t.off = []; const l = LS.one(t.id); if (l && l.tok) { T = null; go('#/e/' + t.id + '/' + l.tok); } else { t.st = 'nolink'; draw(); } }
-const areas = () => ({ food: true, shop: true, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}), book: true });   // Buchungen immer: dort stehen Anreise und Unterkünfte
+const areas = () => ({ food: true, shop: true, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}), book: true, plan: true, map: true });   // Buchungen immer: dort stehen Anreise und Unterkünfte
 const shopOn = () => { const a = areas(); return !!(a.food && a.shop); };   // Einkaufsliste gehört zu Essen, lässt sich aber einzeln ausschalten (fehlt das Feld: an)
 const stops = () => ((T && T.info && T.info.stops) || []).filter(s => s && s.name);
 // Reiter je nach gewählten Bereichen; Wechsel baut die Leiste neu
@@ -1087,7 +1087,7 @@ async function submitJoin() { const j = J; if (!j || j.busy) return; const name 
 function jerr(m) { J.err = m; draw(true); }
 
 /* ---------- Assistent „Reise planen“: eine Frage pro Bildschirm ---------- */
-const WSTEPS = ['name', 'when', 'where', 'stay', 'travel', 'areas', 'mood', 'who', 'link'];
+const WSTEPS = ['name', 'when', 'where', 'areas', 'mood', 'who', 'link'];   // Unterkunft und Anreise kommen danach unter „Buchungen“ (mit Preis)
 const wizHash = n => '#/neu' + (n ? '/' + n : '');
 const wizPrev = w => { let n = w.step - 1; if (WSTEPS[n] === 'stay' && !w.stops.length) n--; return Math.max(0, n); };
 function wizGo(n) { Wz.reach = Math.max(Wz.reach || 0, n); go(wizHash(n)); }
@@ -1289,7 +1289,7 @@ const moodsHTML = cur => '<div class="moods">' + MOODS.map(m => `<button class="
 // Symbole auf dem Verlauf der gewählten Stimmung, damit man sieht, wie beides zusammen aussieht
 const iconsHTML = (m, ic) => { const cur = iconOf(m, ic); return `<p class="sec">Symbol</p><div class="icons">` + Object.keys(MICON).map(k => `<button class="icn lq${k === cur ? ' on' : ''}" type="button" data-icon="${k}" style="background:${moodG(m)}" aria-label="Symbol ${k}" aria-pressed="${k === cur}">${SV(MICON[k])}<span class="gl"></span></button>`).join('') + '</div>'; };
 function moodHTML() { return `<div class="hd"><h1>Stimmung</h1><p class="sub">Farbe und Symbol für alle bei „${esc(T.info.name)}“</p></div>${isAdmin() ? moodsHTML(T.info.mood) + iconsHTML(T.info.mood, T.info.icon) : '<p class="hint c">Nur Admins können die Stimmung ändern.</p>'}`; }
-const AREAS = [['food', 'Essen', 'Kochen und Restaurants vorschlagen und abstimmen'], ['shop', 'Einkaufsliste', 'Gemeinsame Liste, auch je Kochvorschlag'], ['cost', 'Kosten teilen', 'Wer hat was bezahlt, wer schuldet wem'], ['plan', 'Mein Plan', 'Wobei ich dabei bin, nach Tagen sortiert'], ['map', 'Karte', 'Alle Orte auf einer Karte']];
+const AREAS = [['food', 'Essen', 'Kochen und Restaurants vorschlagen und abstimmen'], ['shop', 'Einkaufsliste', 'Gemeinsame Liste, auch je Kochvorschlag'], ['cost', 'Kosten teilen', 'Wer hat was bezahlt, wer schuldet wem']];
 // „Einkaufsliste“ gehört zu Essen: ist Essen aus, bleibt die Zeile stehen, aber aus und ausgegraut (Wunsch Lars 16.11.2026; vorher verschwand sie)
 const areasHTML = a => '<div class="rows form">' + AREAS.map(([k, t, s]) => { const off = k === 'shop' && !a.food, on = !!a[k] && !off; return `<button class="swr" type="button" data-area="${k}" role="switch" aria-checked="${on}"${off ? ' disabled' : ''}><span class="gr">${t}<small>${s}</small></span><span class="sw${on ? ' on' : ''}"></span></button>`; }).join('') + '</div>';
 const kindChips = (cur, attr) => '<div class="ch">' + Object.entries(KIND).map(([k, v]) => `<button type="button" ${attr}="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${v[0]}</button>`).join('') + '</div>';
@@ -1299,10 +1299,10 @@ function wizHTML() { const w = Wz, s = WSTEPS[w.step], err = w.err ? `<p class="
   if (s === 'where') return head('Wohin geht es?', 'Ein Ziel oder mehrere, zum Beispiel für einen Roadtrip. Daraus kommen Wetter und Karte.') + `${w.stops.length < MAXSTOPS ? placeHTML('wstop', w.q || '', w.stops.length ? 'Weiteres Ziel suchen' : 'Ort suchen, z. B. Split') : `<p class="hint">Mehr als ${MAXSTOPS} Ziele gehen nicht.</p>`}<div class="chipl">${w.stops.map(x => `<span class="chipx">${esc(x.name)}<button type="button" data-a="wstopx" data-sid="${esc(x.id)}" aria-label="${esc(x.name)} entfernen">${XS}</button></span>`).join('')}</div>${err}<div class="btns">${w.stops.length ? nx() : ''}${sk(w.stops.length ? 'Ohne weitere Ziele' : 'Später ergänzen')}</div></div>`;
   if (s === 'stay') return head('Wo ist die Unterkunft?', 'Unterkunft mit Link (z. B. Airbnb). Steht danach unter „Buchungen“, dort kommen Preis und Adresse dazu.') + w.stops.map(x => `<div class="form" style="margin-bottom:10px">${w.stops.length > 1 ? `<h3>${esc(x.name)}</h3>` : ''}<label class="fl">Unterkunft</label><input class="fi" data-o="wst" data-sid="${esc(x.id)}" data-f="name" data-k="wsn-${esc(x.id)}" maxlength="80" placeholder="z. B. Villa Sole" value="${esc((x.stay || {}).name || '')}"><label class="fl">Link (wenn du magst)</label><input class="fi" data-o="wst" data-sid="${esc(x.id)}" data-f="link" data-k="wsl-${esc(x.id)}" inputmode="url" autocapitalize="off" placeholder="airbnb.de/…" value="${esc((x.stay || {}).link || '')}"></div>`).join('') + `${err}<div class="btns">${nx()}${sk('Später ergänzen')}</div></div>`;
   if (s === 'travel') return head('Wie ist die Anreise?', 'Steht danach unter „Buchungen“, dort kommen Flugnummer, Uhrzeit und Preis dazu.') + kindChips(w.travel, 'data-wkind') + `<label class="fl" for="wtn">Notiz (wenn du magst)</label><input class="fi" id="wtn" data-k="wtn" data-f="tnote" maxlength="200" placeholder="z. B. Flug LH 1234 am 10.7." value="${esc(w.tnote)}">${err}<div class="btns">${nx()}${sk('Später ergänzen')}</div></div>`;
-  if (s === 'areas') return head('Was soll dabei sein?', 'Aktivitäten sind immer dabei. Der Rest lässt sich später umstellen.') + areasHTML(w.areas) + `<div class="btns">${nx()}</div></div>`;
+  if (s === 'areas') return head('Was soll dabei sein?', 'Aktivitäten, Buchungen und der Ablauf sind immer dabei. Der Rest lässt sich später umstellen.') + areasHTML(w.areas) + `<div class="btns">${nx()}</div></div>`;
   if (s === 'mood') return head('Welche Stimmung passt?', 'Farbe und Symbol der Reise. Lässt sich später ändern.') + moodsHTML(w.mood) + iconsHTML(w.mood, w.icon) + `<div class="btns">${nx()}</div></div>`;
   if (s === 'who') return head('Wer bist du?', 'Mit Name und PIN kommst du auch auf einem anderen Gerät wieder in die Reise.') + whoHTML(w, {}, 'w') + `${err}<div class="btns"><button class="btn lq" type="button" data-a="wcreate"${w.busy ? ' disabled' : ''}>${w.busy ? 'Einen Moment …' : 'Reise anlegen'}<span class="gl"></span></button></div></div>`;
-  return `<div class="q">${stepsHTML(WSTEPS.length)}<h1>Lade die anderen ein</h1><p class="sub">Wer diesen Link öffnet, kann bei „${esc(w.name.trim())}“ mitplanen. Schick ihn nur an Leute, die mitkommen.</p><div class="linkbox">${esc(inviteUrl(w.t, w.tok))}</div><div class="btns"><button class="btn lq" type="button" data-a="wshare">${SY.share}<span>Einladungs-Link teilen</span><span class="gl"></span></button><button class="btn g lq" type="button" data-a="wdone">Zur Reise<span class="gl"></span></button></div></div>`; }
+  return `<div class="q">${stepsHTML(WSTEPS.length)}<h1>Lade die anderen ein</h1><p class="sub">Wer diesen Link öffnet, kann bei „${esc(w.name.trim())}“ mitplanen. Schick ihn nur an Leute, die mitkommen.</p><div class="linkbox">${esc(inviteUrl(w.t, w.tok))}</div><p class="hint">Flüge und Unterkünfte trägst du danach in der Reise unter „Buchungen“ ein.</p><div class="btns"><button class="btn lq" type="button" data-a="wshare">${SY.share}<span>Einladungs-Link teilen</span><span class="gl"></span></button><button class="btn g lq" type="button" data-a="wdone">Zur Reise<span class="gl"></span></button></div></div>`; }
 
 function joinHTML() { const j = J;
   if (!CFG) return `<div class="q"><h1>Noch nicht eingerichtet</h1><p class="sub">Die Datenbank von outbndr fehlt noch.</p></div>`;
@@ -1435,7 +1435,7 @@ const tabSvg = k => { const t = document.querySelector(`#trow .tab[data-t="${k}"
 function tourSteps() { const a = areas(), names = TABS.map(x => x[1]), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1] : names[0];
   return [
     ['#app [data-a=infopage], #app .navrow, #app .hinfo', SY.pin, 'Wetter', 'Oben auf jedem Reiter: das Wetter am Ziel. Antippen zeigt die Vorhersage für alle Ziele.'],
-    ['#tbar', tabSvg('act'), TABS.length > 1 ? TABS.length + ' Bereiche' : 'Aktivitäten', `Unten wechselst du zwischen ${esc(list)}.${a.plan ? ' „Mein Plan“ zeigt deine Reise nach Tagen.' : ''}`],
+    ['#tbar', tabSvg('act'), TABS.length > 1 ? TABS.length + ' Bereiche' : 'Aktivitäten', `Unten wechselst du zwischen ${esc(list)}.${a.plan ? ' „Ablauf“ zeigt die Reise nach Tagen, mit Buchungen und allem, wobei du dabei bist.' : ''}`],
     ...(a.book ? [['#trow .tab[data-t=book]', tabSvg('book'), 'Buchungen und Kosten', a.cost ? 'Unter Buchungen steht, was gebucht ist und was die Reise kostet. Unter Kosten rechnet outbndr aus, wer wem Geld schuldet.' : 'Unter Buchungen steht, was gebucht ist und was die Reise kostet.']] : []),
     ['#app [data-a=add], #fab:not([hidden])', SY.plus, 'Selbst vorschlagen', 'Hier schlägst du eine Aktivität vor. Unter Essen geht das genauso mit Koch- und Restaurant-Ideen.'],
     ['#app .card[data-id]:not(.done) [data-a=go]', SY.join, 'Mitmachen', 'Mit „Ich bin dabei“ trägst du dich ein, beim Essen stimmst du mit dem Daumen ab. Nochmal tippen nimmt es zurück.'],
@@ -1611,7 +1611,7 @@ function forText(f) { const all = Object.keys(T.people), miss = all.filter(id =>
   if (miss.length <= 3 && f.length > miss.length) return 'für alle außer ' + miss.map(id => id === T.me ? 'dir' : P(id).name).join(', ').replace(/, ([^,]*)$/, ' und $1');
   return 'für ' + f.length; }
 function costHTML() { const list = COSTS(), b = balances(), tr = settle(b), mine = b[T.me] || 0, total = list.filter(c => c.kind !== 'pay').reduce((n, c) => n + c.amt, 0);
-  let h = Cf ? costForm() : LAY === 'C' ? `<div class="btns" style="margin:0 0 14px"><button class="btn g lq" type="button" data-a="cpay"><span>Überweisung eintragen</span><span class="gl"></span></button></div>` : `<div class="btns two" style="margin:0 0 14px"><button class="btn lq" type="button" data-a="cadd">${SY.plus}<span>Ausgabe</span><span class="gl"></span></button><button class="btn g lq" type="button" data-a="cpay"><span>Überweisung</span><span class="gl"></span></button></div>`;
+  let h = Cf ? costForm() : LAY === 'C' ? `<div class="btns" style="margin:0 0 14px"><button class="btn g lq" type="button" data-a="cpay"><span>Überweisung eintragen</span><span class="gl"></span></button></div>` : `<div class="btns${list.length ? ' two' : ''}" style="margin:0 0 14px"><button class="btn lq" type="button" data-a="cadd">${SY.plus}<span>Ausgabe</span><span class="gl"></span></button>${list.length ? `<button class="btn g lq" type="button" data-a="cpay"><span>Überweisung</span><span class="gl"></span></button>` : ''}</div>`;
   if (!list.length) return h + `<div class="card"><div class="empty"><b>Noch keine Ausgaben</b>Trag ein, was du für die Gruppe bezahlt hast. outbndr rechnet aus, wer wem wie viel überweist.${areas().book ? ' Flüge und Unterkünfte im Überblick stehen unter „Buchungen“.' : ''}</div></div>`;
   h += `<div class="card" style="margin-bottom:14px"><div class="c"><div class="kst"><small>Dein Stand</small><b class="${mine > 0 ? 'pos' : mine < 0 ? 'neg' : ''}">${mine > 0 ? '+' : mine < 0 ? '−' : ''}${eur(Math.abs(mine))}</b><p>${mine > 0 ? 'Du bekommst noch Geld' : mine < 0 ? 'Du schuldest noch Geld' : 'Du bist ausgeglichen'} · gesamt ${eur(total)}</p></div></div></div>`;
   const myTr = tr.filter(t => t.from === T.me || t.to === T.me), other = tr.filter(t => !myTr.includes(t));
@@ -2068,7 +2068,7 @@ function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length, co
   h += `<div class="rows">` + cats.map(([k, l]) => srow(`<svg viewBox="0 0 24 24">${BKIND[k][2]}</svg>`, 0, BKIND[k][1], sum(l), l.length + (l.length === 1 ? ' Buchung' : ' Buchungen'))).join('')
     + (unpaid.length ? srow(SV(MP.clock), 1, 'Noch nicht bezahlt', sum(unpaid), esc(unpaid.map(b => b.title).join(', '))) : '')
     + (unbooked.length ? srow(SV(MP.help), 1, 'Noch nicht gebucht', sum(unbooked), esc(unbooked.map(b => b.title).join(', '))) : '') + '</div>';
-  h += `<p class="hint">Was gebucht ist und was die Reise kostet.${cost ? ' Wer wem Geld schuldet, rechnet „Kosten“ aus.' : ''}${areas().plan ? ' Im Tagesablauf stehen die Buchungen unter „Mein Plan“.' : ''}</p>${cost ? `<button class="txb" type="button" data-a="tocost" style="margin:0 4px 6px">Zu den Kosten${CHR}</button>` : ''}`;
+  h += `<p class="hint">Was gebucht ist und was die Reise kostet.${cost ? ' Wer wem Geld schuldet, rechnet „Kosten“ aus.' : ''} Nach Tagen stehen die Buchungen unter „Ablauf“.</p>${cost ? `<button class="txb" type="button" data-a="tocost" style="margin:0 4px 6px">Zu den Kosten${CHR}</button>` : ''}`;
   const row = b => { const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && ['o', 'Noch nicht gebucht'], b.paid === false && ['o', 'Noch nicht bezahlt'], bCost(b) && ['', 'In Kosten']].filter(Boolean);
     return `<button class="krow bk" type="button" data-a="bedit" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(([c, t]) => `<i class="${c}">${t}</i>`).join('')}</span>` : ''}</span></button>`; };
   h += `<p class="sec">Alle Buchungen</p><div class="rows">${bookOrder(list).map(row).join('')}</div>`;
@@ -2212,7 +2212,7 @@ function dots() { for (const r of [trow]) [...r.children].forEach(b => { const h
 function menuFor(btn) { const k = btn.dataset.menu;
   if (k === 'home') { const id = btn.closest('[data-id]').dataset.id, t = LS.one(id); return [[[MP.share, 'Einladungs-Link teilen', () => t && t.tok ? share(id, t.tok, t.name) : toast('Öffne die Reise einmal, dann ist der Link da')]], [[MP.remove, 'Von diesem Gerät entfernen', () => leaveTrip(id, t && t.name), 'dg']]]; }
   if (btn.id === 'more') { const g = [[[MP.share, 'Einladungs-Link teilen', () => T.tok ? share(T.id, T.tok, T.info.name) : toast('Einen Moment, der Link lädt noch')], [MP.ppl, 'Mitreisende', () => go('#/r/' + T.id + '/leute')], [MP.me, 'Mein Profil', () => go('#/r/' + T.id + '/profil')], [MP.help, 'Kurze Tour', () => setTimeout(startTour, 350)]]];
-    g.push(isAdmin() ? [[MP.gear, 'Reise bearbeiten', () => go('#/r/' + T.id + '/reise')], [MP.mood, 'Stimmung und Symbol', () => go('#/r/' + T.id + '/stimmung')]] : [[MP.remove, 'Von diesem Gerät entfernen', () => leaveTrip()]]);
+    g.push(isAdmin() ? [[MP.gear, 'Reise bearbeiten', () => go('#/r/' + T.id + '/reise')]] : [[MP.remove, 'Von diesem Gerät entfernen', () => leaveTrip()]]);
     return g; }
   if (k === 'act') { const id = btn.closest('[data-id]').dataset.id, a = T.acts.find(x => x.id === id); if (!a) return null; const g = [[], []];
     if (canEdit(a)) g[0].push([MP.edit, 'Bearbeiten', () => { F = { id, cat: a.cat || 'act', title: a.title, desc: a.desc || '', day: a.day || '', time: a.time || '', kind: a.kind || '', place: a.place ? { ...a.place } : null, stop: (T.info.stops || []).some(z => z.id === a.stop) ? a.stop : '' }; if (F.day && T.info.from && !tripDays(T.info).includes(F.day)) F.day = ''; draw(true); openForm('#form'); }]);   // gelöschtes Ziel / Tag außerhalb der Reise: Formular zeigt „Egal wo“/„Flexibel“, also auch so speichern
