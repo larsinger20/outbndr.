@@ -798,7 +798,7 @@ const iconOf = (m, ic) => typeof ic === 'string' && Object.hasOwn(MICON, ic) ? i
 const micon = (m, ic) => SV(MICON[iconOf(m, ic)]);
 // Aufbau oben: 'A' wie bisher, 'B' ruhiger Kopf, 'C' ruhiger Kopf + Plus neben der Leiste + Karte oben (Probier-Seite, Lars wählt)
 let LAY = 'B';
-const ALLTABS = [['act', 'Aktivitäten'], ['food', 'Essen'], ['book', 'Buchungen'], ['cost', 'Kosten'], ['plan', 'Ablauf']];
+const ALLTABS = [['act', 'Aktivitäten'], ['food', 'Essen'], ['book', 'Buchungen'], ['cost', 'Ausgaben'], ['plan', 'Ablauf']];
 let TABS = ALLTABS.slice(0, 2);
 const ICF = {
   book: '<svg viewBox="0 0 24 24" class="f"><path d="M9 7V5.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6V7" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="3" y="6.8" width="18" height="13.7" rx="3.2" fill="currentColor"/><path d="M8.2 6.8v13.7M15.8 6.8v13.7" stroke="var(--card)" stroke-width="1.5"/></svg>',
@@ -1037,7 +1037,7 @@ function keepPeople(id, t) { const pp = Object.entries(t.people).sort((a, b) => 
 // nach 6 s einmal selbst neu laden, höchstens alle 2 Minuten, damit nichts im Kreis lädt
 function selfHeal(o) { if (o.st !== 'load' || offline() || document.hidden) return; let last = 0; try { last = +sessionStorage.getItem('outbndr.rl') || 0; } catch (e) {}
   if (Date.now() - last < 12e4) return; try { sessionStorage.setItem('outbndr.rl', String(Date.now())); } catch (e) { return; } location.reload(); }
-function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); migrate(t); if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Kosten', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
+function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); migrate(t); if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Ausgaben', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
 // Gerät gehört (noch) nicht dazu: mit gemerktem Link zum Beitritt, sonst um den Link bitten
 function needJoin(t) { t.off.forEach(f => f()); t.off = []; const l = LS.one(t.id); if (l && l.tok) { T = null; go('#/e/' + t.id + '/' + l.tok); } else { t.st = 'nolink'; draw(); } }
 const areas = () => ({ food: true, shop: true, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}), book: true, plan: true, map: true });   // Buchungen immer: dort stehen Anreise und Unterkünfte
@@ -1292,7 +1292,7 @@ const moodsHTML = cur => '<div class="moods">' + MOODS.map(m => `<button class="
 // Symbole auf dem Verlauf der gewählten Stimmung, damit man sieht, wie beides zusammen aussieht
 const iconsHTML = (m, ic) => { const cur = iconOf(m, ic); return `<p class="sec">Symbol</p><div class="icons">` + Object.keys(MICON).map(k => `<button class="icn lq${k === cur ? ' on' : ''}" type="button" data-icon="${k}" style="background:${moodG(m)}" aria-label="Symbol ${k}" aria-pressed="${k === cur}">${SV(MICON[k])}<span class="gl"></span></button>`).join('') + '</div>'; };
 function moodHTML() { return `<div class="hd"><h1>Stimmung</h1><p class="sub">Farbe und Symbol für alle bei „${esc(T.info.name)}“</p></div>${isAdmin() ? moodsHTML(T.info.mood) + iconsHTML(T.info.mood, T.info.icon) : '<p class="hint c">Nur Admins können die Stimmung ändern.</p>'}`; }
-const AREAS = [['food', 'Essen', 'Kochen und Restaurants vorschlagen und abstimmen'], ['shop', 'Einkaufsliste', 'Gemeinsame Liste, auch je Kochvorschlag'], ['cost', 'Kosten teilen', 'Wer hat was bezahlt, wer schuldet wem']];
+const AREAS = [['food', 'Essen', 'Kochen und Restaurants vorschlagen und abstimmen'], ['shop', 'Einkaufsliste', 'Gemeinsame Liste, auch je Kochvorschlag'], ['cost', 'Ausgaben teilen', 'Wer hat was bezahlt, wer schuldet wem']];
 // „Einkaufsliste“ gehört zu Essen: ist Essen aus, bleibt die Zeile stehen, aber aus und ausgegraut (Wunsch Lars 16.11.2026; vorher verschwand sie)
 const areasHTML = a => '<div class="rows form">' + AREAS.map(([k, t, s]) => { const off = k === 'shop' && !a.food, on = !!a[k] && !off; return `<button class="swr" type="button" data-area="${k}" role="switch" aria-checked="${on}"${off ? ' disabled' : ''}><span class="gr">${t}<small>${s}</small></span><span class="sw${on ? ' on' : ''}"></span></button>`; }).join('') + '</div>';
 const kindChips = (cur, attr) => '<div class="ch">' + Object.entries(KIND).map(([k, v]) => `<button type="button" ${attr}="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${v[0]}</button>`).join('') + '</div>';
@@ -1440,7 +1440,7 @@ function tourSteps() { const a = areas(), names = TABS.map(x => x[1]), list = na
   return [
     ['#app [data-a=infopage], #app .navrow, #app .hinfo', SY.pin, 'Wetter', 'Oben auf jedem Reiter: das Wetter am Ziel. Antippen zeigt die Vorhersage für alle Ziele.'],
     ['#tbar', tabSvg('act'), TABS.length > 1 ? TABS.length + ' Bereiche' : 'Aktivitäten', `Unten wechselst du zwischen ${esc(list)}.${a.plan ? ' „Ablauf“ zeigt die Reise nach Tagen, mit Buchungen und allem, wobei du dabei bist.' : ''}`],
-    ...(a.book ? [['#trow .tab[data-t=book]', tabSvg('book'), 'Buchungen und Kosten', a.cost ? 'Unter Buchungen steht, was gebucht ist und was die Reise kostet. Unter Kosten rechnet outbndr aus, wer wem Geld schuldet.' : 'Unter Buchungen steht, was gebucht ist und was die Reise kostet.']] : []),
+    ...(a.book ? [['#trow .tab[data-t=book]', tabSvg('book'), 'Buchungen und Ausgaben', a.cost ? 'Unter Buchungen steht, was gebucht ist und was die Reise kostet. Unter Ausgaben rechnet outbndr aus, wer wem Geld schuldet.' : 'Unter Buchungen steht, was gebucht ist und was die Reise kostet.']] : []),
     ['#app [data-a=add], #fab:not([hidden])', SY.plus, 'Selbst vorschlagen', 'Hier schlägst du eine Aktivität vor. Unter Essen geht das genauso mit Koch- und Restaurant-Ideen.'],
     ['#app .card[data-id]:not(.done) [data-a=go]', SY.join, 'Mitmachen', 'Mit „Ich bin dabei“ trägst du dich ein, beim Essen stimmst du mit dem Daumen ab. Nochmal tippen nimmt es zurück.'],
     ['#app .card[data-id] .dots', `<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>`, 'Mehr zu jedem Vorschlag', 'Über ⋯ schreibst du Kommentare, trägst eine Reservierung oder eine Ausgabe ein und hakst Erledigtes ab.'],
@@ -1617,7 +1617,7 @@ function forText(f) { const all = Object.keys(T.people), miss = all.filter(id =>
 function costHTML() { const list = COSTS(), b = balances(), tr = settle(b), mine = b[T.me] || 0, total = list.filter(c => c.kind !== 'pay').reduce((n, c) => n + c.amt, 0);
   let h = Cf ? costForm() : LAY === 'C' ? `<div class="btns" style="margin:0 0 14px"><button class="btn g lq" type="button" data-a="cpay"><span>Überweisung eintragen</span><span class="gl"></span></button></div>` : `<div class="btns${list.length ? ' two' : ''}" style="margin:0 0 14px"><button class="btn lq" type="button" data-a="cadd">${SY.plus}<span>Ausgabe</span><span class="gl"></span></button>${list.length ? `<button class="btn g lq" type="button" data-a="cpay"><span>Überweisung</span><span class="gl"></span></button>` : ''}</div>`;
   if (!list.length) return h + `<div class="card"><div class="empty"><b>Noch keine Ausgaben</b>Trag ein, was du für die Gruppe bezahlt hast. outbndr rechnet aus, wer wem wie viel überweist.${areas().book ? ' Flüge und Unterkünfte im Überblick stehen unter „Buchungen“.' : ''}</div></div>`;
-  h += `<div class="card" style="margin-bottom:14px"><div class="c"><div class="kst"><small>Dein Stand</small><b class="${mine > 0 ? 'pos' : mine < 0 ? 'neg' : ''}">${mine > 0 ? '+' : mine < 0 ? '−' : ''}${eur(Math.abs(mine))}</b><p>${mine > 0 ? 'Du bekommst noch Geld' : mine < 0 ? 'Du schuldest noch Geld' : 'Du bist ausgeglichen'} · gesamt ${eur(total)}</p></div></div></div>`;
+  h += `<div class="card" style="margin-bottom:14px"><div class="c"><div class="kst"><small>Dein Stand</small><b class="${mine > 0 ? 'pos' : mine < 0 ? 'neg' : ''}">${mine > 0 ? '+' : mine < 0 ? '−' : ''}${eur(Math.abs(mine))}</b><p>${mine > 0 ? 'Du bekommst noch Geld' : mine < 0 ? 'Du schuldest noch Geld' : 'Du bist ausgeglichen'} · ${eur(total)} gemeinsam ausgegeben</p></div></div></div>`;
   const myTr = tr.filter(t => t.from === T.me || t.to === T.me), other = tr.filter(t => !myTr.includes(t));
   if (tr.length) { h += `<p class="sec">So wird ausgeglichen</p><div class="rows">`;
     const row = t => `<div class="krow" data-tf="${esc(t.from)}" data-tt="${esc(t.to)}" data-amt="${t.amt}">${ava(P(t.from))}<span class="gr"><b>${esc(payText(t))}</b></span><span class="amt">${eur(t.amt)}</span><button class="tick" type="button" data-a="ctick" aria-label="Überweisung abhaken">${SY.check}</button></div>`;
@@ -2068,9 +2068,9 @@ function bookSub(b, date = true) { const k = bkOf(b), out = [], nt = DAY_OK(b.d1
 const bCost = b => b.cid && (T.costs || []).find(c => c.id === b.cid);
 function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length, cost = areas().cost;
   let h = Bf ? bookForm() : `<div class="btns" style="margin:0 0 14px"><button class="btn lq" type="button" data-a="badd">${SY.plus}<span>Buchung eintragen</span><span class="gl"></span></button></div>`;
-  if (!list.length) return h + `<div class="card"><div class="empty"><b>Noch keine Buchungen</b>Trag Flüge, Unterkünfte und Transfers ein. outbndr zählt zusammen, was die Reise kostet und was noch offen ist.${cost ? ' Wer wem Geld schuldet, rechnet „Kosten“ aus.' : ''}</div></div>`;
+  if (!list.length) return h + `<div class="card"><div class="empty"><b>Noch keine Buchungen</b>Trag Flüge, Unterkünfte und Transfers ein. outbndr zählt zusammen, was die Reise kostet und was noch offen ist.${cost ? ' Wer wem Geld schuldet, rechnet „Ausgaben“ aus.' : ''}</div></div>`;
   h += sumCard();
-  const row = b => { const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && ['o', 'Noch nicht gebucht'], b.paid === false && ['o', 'Noch nicht bezahlt'], bCost(b) && ['', 'In Kosten']].filter(Boolean);
+  const row = b => { const k = bkOf(b), sub = bookSub(b), tags = [b.ok === false && ['o', 'Noch nicht gebucht'], b.paid === false && ['o', 'Noch nicht bezahlt'], bCost(b) && ['', 'In Ausgaben']].filter(Boolean);
     return `<button class="krow bk" type="button" data-a="bedit" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(([c, t]) => `<i class="${c}">${t}</i>`).join('')}</span>` : ''}</span></button>`; };
   h += `<p class="sec">Alle Buchungen</p><div class="rows">${bookOrder(list).map(row).join('')}</div>`;
   return h; }
@@ -2084,7 +2084,7 @@ function bookForm() { const f = Bf, k = f.kind, hotel = k === 'hotel', ride = k 
     <div class="rows form" style="margin-top:12px">${[['ok', 'Gebucht'], ['paid', 'Bezahlt']].map(([x, t]) => `<button class="swr" type="button" data-bsw="${x}" role="switch" aria-checked="${!!f[x]}"><span class="gr">${t}</span><span class="sw${f[x] ? ' on' : ''}"></span></button>`).join('')}</div>
     ${inp('bn', 'note', 'Notiz', 'maxlength="300" autocapitalize="sentences" placeholder="z. B. Wird am 24.6. eingezogen"')}
     ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="bx">Abbrechen</button><button class="btn" type="button" data-a="bsave">Speichern</button></div>
-    ${f.id && areas().cost ? (() => { const x = T.books.find(y => y.id === f.id), c = x && bCost(x); return c ? `<p class="hint">In Kosten eingetragen: ${esc(nm(c.by))} hat ${eur(c.amt)} bezahlt.</p><button class="txb" type="button" data-a="bseec" data-cid="${esc(c.id)}" style="margin:0 4px">In Kosten ansehen${CHR}</button>` : parseAmt(f.amt) > 0 ? `<button class="txb" type="button" data-a="bcost" style="margin:8px 4px 0">${SY.plus.replace('<svg', '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;vertical-align:-2px;margin-right:6px"')}Als Ausgabe eintragen</button><p class="hint" style="margin-top:2px">Wenn jemand das für alle bezahlt hat: Dann rechnet „Kosten“ aus, wer wem wie viel schuldet.</p>` : ''; })() : ''}
+    ${f.id && areas().cost ? (() => { const x = T.books.find(y => y.id === f.id), c = x && bCost(x); return c ? `<p class="hint">In Ausgaben eingetragen: ${esc(nm(c.by))} hat ${eur(c.amt)} bezahlt.</p><button class="txb" type="button" data-a="bseec" data-cid="${esc(c.id)}" style="margin:0 4px">In Ausgaben ansehen${CHR}</button>` : parseAmt(f.amt) > 0 ? `<button class="txb" type="button" data-a="bcost" style="margin:8px 4px 0">${SY.plus.replace('<svg', '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;vertical-align:-2px;margin-right:6px"')}Als Ausgabe eintragen</button><p class="hint" style="margin-top:2px">Wenn jemand das für alle bezahlt hat: Dann rechnet „Ausgaben“ aus, wer wem wie viel schuldet.</p>` : ''; })() : ''}
     ${f.id ? `<button class="btn dz s" type="button" data-a="bdel" data-bid="${esc(f.id)}" style="margin-top:10px">Buchung löschen</button>` : ''}</div>`; }
 async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad = m => { f.err = m; draw(true); };
   const title = String(f.title || '').trim(); if (!title) return bad('Bitte schreib, was gebucht ist.');
@@ -2120,7 +2120,7 @@ async function migrate(t) { const i = t.info, L = legacy(i); if (t.mig || (!L.le
   b.update(tdoc(t.id), { travel: [], stops: (i.stops || []).map(x => { const o = { ...x }; delete o.stay; return o; }) });
   try { await b.commit(); } catch (e) { console.warn('Übernahme in Buchungen später', e); } }   // ohne Regeln v7 klappt es nicht: dann bleibt alles, wie es war, und Reise-Info zeigt die alten Einträge
 
-/* ---------- Was kostet die Reise? Buchungen + Ausgaben aus „Kosten“ (Wunsch Lars 7.12.2026) ----------
+/* ---------- Was kostet die Reise? Buchungen + Ausgaben aus „Ausgaben“ (Wunsch Lars 7.12.2026) ----------
    Ausgaben, die aus einer Buchung entstanden sind (Buchung.cid), zählen nur einmal: als Buchung. Überweisungen sind keine Kosten. */
 const partOf = (c, u) => { const f = (c.for || []).filter(Boolean); if (!f.includes(u)) return 0; const sh = shOf(c); if (sh) return sh[u];
   const base = Math.floor(c.amt / f.length), rest = c.amt - base * f.length; return base + ([...f].sort().indexOf(u) < rest ? 1 : 0); };
@@ -2139,11 +2139,11 @@ function sumPageHTML() { const S = tripSum(), cost = areas().cost;
   const nb = k => k + (k === 1 ? ' Buchung' : ' Buchungen');
   h += `<p class="sec">Gebucht</p><div class="rows">` + (S.cats.length ? S.cats.map(([k, l]) => { const np = l.filter(b => !bAmt(b)).length;
       return line(SV(BKIND[k][2]), BKIND[k][1], S.sum(l), esc(nb(l.length) + (np ? ` · ${np} ohne eigenen Preis` : ''))); }).join('') : `<div class="krow"><span class="gr"><small>Noch keine Buchungen</small></span></div>`) + '</div>';
-  if (cost) h += `<p class="sec">Unterwegs ausgegeben</p><div class="rows">${line(SV(MP.euro), 'Ausgaben aus „Kosten“', S.spent, esc(S.spentL.length + (S.spentL.length === 1 ? ' Ausgabe' : ' Ausgaben') + (S.dup ? ` · ${S.dup} schon bei den Buchungen gezählt` : '')))}</div>`;
+  if (cost) h += `<p class="sec">Unterwegs ausgegeben</p><div class="rows">${line(SV(MP.euro), 'Gemeinsame Ausgaben', S.spent, esc(S.spentL.length + (S.spentL.length === 1 ? ' Ausgabe' : ' Ausgaben') + (S.dup ? ` · ${S.dup} schon bei den Buchungen gezählt` : '')))}</div>`;
   h += `<div class="card sumt"><div class="bl"><b>Die Reise kostet</b><span class="amt">${eur(S.total)}</span></div>${S.n > 1 ? `<div class="bl"><span>÷ ${S.n} Mitreisende</span><span class="amt">${eur(Math.round(S.total / S.n))}</span></div><div class="bl"><span>Dein Anteil</span><span class="amt">${eur(S.mine)}</span></div>` : ''}</div>`;
-  if (S.n > 1) h += `<p class="hint">Buchungen werden gleich auf alle geteilt. Ausgaben zählen so, wie sie in „Kosten“ eingetragen sind, darum kann dein Anteil vom Schnitt abweichen.</p>`;
+  if (S.n > 1) h += `<p class="hint">Buchungen werden gleich auf alle geteilt. Ausgaben zählen so, wie sie in „Ausgaben“ eingetragen sind, darum kann dein Anteil vom Schnitt abweichen.</p>`;
   if (S.unpaid.length || S.unbooked.length) h += `<p class="sec">Noch offen</p><div class="rows">` + (S.unpaid.length ? line(SV(MP.clock), 'Noch nicht bezahlt', S.sum(S.unpaid), esc(S.unpaid.map(b => b.title).join(', ')), ' o') : '') + (S.unbooked.length ? line(SV(MP.help), 'Noch nicht gebucht', S.sum(S.unbooked), esc(S.unbooked.map(b => b.title).join(', ')), ' o') : '') + '</div><p class="hint">Ist schon in der Summe oben enthalten.</p>';
-  if (cost) h += `<p class="hint">Wer wem Geld schuldet, rechnet „Kosten“ aus.</p><button class="txb" type="button" data-a="tocost2" style="margin:0 4px">Zu den Kosten${CHR}</button>`;
+  if (cost) h += `<p class="hint">Wer wem Geld schuldet, rechnet „Ausgaben“ aus.</p><button class="txb" type="button" data-a="tocost2" style="margin:0 4px">Zu den Ausgaben${CHR}</button>`;
   return h; }
 
 /* ---------- Kosten speichern ---------- */
@@ -2211,7 +2211,7 @@ async function leaveTrip(id = T && T.id, name = T && T.info && T.info.name) { if
   if (db && uid) deleteDoc(tdoc(id, 'members', uid)).catch(e => { if (!denied(e)) console.error(e); });   // ohne Netz: geht später raus
   LS.del(id); if (T && T.id === id) { closeTrip(); go('#/'); } else draw(true); toast('Entfernt'); }
 async function deleteTrip() { const t = T;
-  if (!await ask({ t: `„${t.info.name}“ für alle löschen?`, m: 'Alle Vorschläge, Kommentare, Kosten und Listen sind dann für alle weg. Das lässt sich nicht rückgängig machen.', ok: 'Weiter', danger: true })) return;
+  if (!await ask({ t: `„${t.info.name}“ für alle löschen?`, m: 'Alle Vorschläge, Kommentare, Ausgaben und Listen sind dann für alle weg. Das lässt sich nicht rückgängig machen.', ok: 'Weiter', danger: true })) return;
   if (!await ask({ t: 'Wirklich endgültig löschen?', ok: 'Endgültig löschen', danger: true })) return;
   if (offline()) return toast(OFFLINE);
   try { await updateDoc(tdoc(t.id), { del: Date.now() });   // zuerst markieren: alle Geräte zeigen sofort „gibt es nicht mehr“
