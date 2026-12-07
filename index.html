@@ -443,6 +443,8 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .fold.open svg{rotate:180deg}
 .fold small{color:var(--mu);font-weight:400;margin-left:6px}
 .tab{position:relative}
+/* breitere Pille am Rand: Inhalt der äußeren Reiter rückt mit, damit er mittig in der Pille steht */
+#tbar .tab:first-child>*{translate:var(--ed,0px) 0}#tbar .tab:last-child>*{translate:calc(-1 * var(--ed,0px)) 0}
 .tab .dot{position:absolute;top:6px;left:calc(50% + 10px);width:8px;height:8px;border-radius:50%;background:#ff9f0a;box-shadow:0 0 0 2px var(--card)}
 /* Einkaufsliste */
 .shop{margin-top:12px;border-top:.5px solid var(--bd)}
@@ -1503,9 +1505,11 @@ function tourEnd(btn) { if (!tourOn) return; tourOn = false; clearInterval(tourT
     t.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 800, fill: 'forwards' }).finished.then(done, done); toast('Viel Spaß beim Planen!'); return; }
   t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(done, done); }
 addEventListener('keydown', e => { if (tourOn && e.key === 'Escape') tourEnd(); });
+const tripOver = () => !!(T && T.info && T.info.to && today() > T.info.to);
 function recapHTML() { const i = T.info; if (!i.to || today() <= i.to) return '';
   const acts = T.acts.filter(a => a.title), act = acts.filter(a => a.cat !== 'food'), food = acts.filter(a => a.cat === 'food'), total = T.costs.filter(c => c.kind !== 'pay').reduce((n, c) => n + (c.amt || 0), 0);
-  const nums = [[act.filter(a => a.done).length || act.length, act.filter(a => a.done).length ? 'erlebt' : 'Aktivitäten'], areas().food && [food.filter(a => a.done).length || food.length, 'Essen'], areas().cost && total && [Math.round(total / 100).toLocaleString('de-DE') + ' €', 'gemeinsam bezahlt'], [Object.keys(T.people).length, 'Mitreisende']].filter(x => x && x[0]);   // Nullen lassen wir weg
+  const na = act.filter(a => a.done).length || act.length, nf = food.filter(a => a.done).length || food.length, np = Object.keys(T.people).length;
+  const nums = [[na, na === 1 ? 'Aktivität' : 'Aktivitäten'], areas().food && [nf, 'Essen'], areas().cost && total && [Math.round(total / 100).toLocaleString('de-DE') + ' €', 'gemeinsam ausgegeben'], [np, np === 1 ? 'Person' : 'Personen']].filter(x => x && x[0]);   // Nullen lassen wir weg
   return `<div class="card c2" style="margin-bottom:14px"><div class="shh"><h3>Rückblick</h3></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${nums.map(([v, t]) => `<div style="text-align:center;padding:12px 6px;border-radius:16px;background:var(--fill)"><b style="display:block;font-size:22px;font-family:var(--rnd);font-variant-numeric:tabular-nums">${esc(v)}</b><small style="font-size:13px;color:var(--mu)">${esc(t)}</small></div>`).join('')}</div></div>`; }
 function tripHTML() {
   let h = headHTML();
@@ -1638,7 +1642,7 @@ function costHTML() { const list = COSTS(), b = balances(), tr = settle(b), mine
   h += `<p class="sec">Alle Ausgaben</p><div class="rows">` + list.map(c => { if (Cf && Cf.id === c.id) return `</div><div class="fin">${costForm()}</div><div class="rows">`; const pay = c.kind === 'pay', ed = canEditCost(c), chgRaw = !!c.ets && c.eby !== T.me && (c.for || []).includes(T.me) && (c.ets || 0) > base() && !seen(c.id + ':' + c.ets), nwc = isNewCost(c) || (shownNew.has(c.id) && !chgRaw), chg = !nwc && (chgRaw || shownNew.has(c.id + ':' + c.ets)), sk = isNewCost(c) ? c.id : chgRaw ? c.id + ':' + c.ets : '';
     const inner = `${ava(P(c.by))}<span class="gr"><b>${pay ? esc(nm(c.by) + ' → ' + nm((c.for || [])[0])) : esc(c.title)}${nwc ? '<span class="nw">Neu</span>' : chg ? '<span class="nw">Geändert</span>' : ''}</b><small>${esc(pay ? 'Ausgleich' : nm(c.by) + ' · ' + (shOf(c) ? 'aufgeteilt' + ((c.for || []).includes(T.me) ? ', du ' + eur(c.sh[T.me]) : '') : forText(c.for || [])))} · ${esc(fmt(D(cDay(c)), { day: '2-digit', month: '2-digit' }))}</small></span><span class="amt">${eur(c.amt)}</span>`;
     return `<div class="krow" data-cid="${esc(c.id)}"${sk ? ` data-seen="1" data-sid2="${esc(sk)}"` : ''}>${inner}${ed || canDelCost(c) ? `<button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(c.title || 'Ausgleich')}" data-menu="cost">${DOTS}<span class="gl"></span></button>` : ''}</div>`; }).join('') + '</div>';
-  if (areas().book) h += `<p class="hint">Hier steht, wer was bezahlt hat und wer wem Geld schuldet. Was die ganze Reise kostet, mit Flügen und Unterkünften, steht in der Übersicht.</p><button class="txb" type="button" data-a="sumpage" style="margin:0 4px">Was kostet die Reise?${CHR}</button>`;
+  if (areas().book) h += `<p class="hint">Hier steht, wer was bezahlt hat und wer wem Geld schuldet. Was die ganze Reise ${tripOver() ? 'gekostet hat' : 'kostet'}, mit Flügen und Unterkünften, steht in der Übersicht.</p><button class="txb" type="button" data-a="sumpage" style="margin:0 4px">${tripOver() ? 'Was hat die Reise gekostet?' : 'Was kostet die Reise?'}${CHR}</button>`;
   return h; }
 // Hinweis unter „Für wen?“: gleicher Anteil bzw. wie viel bei eigenen Beträgen noch offen ist
 function costHint(f) { if (!f.for.length) return 'Bitte wähle mindestens eine Person.'; const amt = parseAmt(f.amt);
@@ -2152,16 +2156,16 @@ function tripSum() { const list = BOOKS(), n = Math.max(1, Object.keys(T.people)
   const mine = Math.round(booked / n) + spentL.reduce((x, c) => x + partOf(c, T.me), 0);
   return { list, n, cats, sum, costs, spentL, spent, dup: costs.length - spentL.length, booked, total, mine, unpaid, unbooked, open: sum(unpaid) + sum(unbooked.filter(b => b.paid !== false)) }; }
 function sumCard() { const S = tripSum(); if (!S.total) return '';
-  return `<button class="card sumc lq" type="button" data-a="sumpage"><div class="kst"><small>Die Reise kostet</small><b>${eur(S.total)}</b>${S.n > 1 ? `<p>pro Person ${eur(Math.round(S.total / S.n))} im Schnitt</p>` : ''}</div>${S.open ? `<p class="sumo">${eur(S.open)} noch offen</p>` : ''}<span class="sml">So setzt es sich zusammen${CHR}</span><span class="gl"></span></button>`; }
+  return `<button class="card sumc lq" type="button" data-a="sumpage"><div class="kst"><small>${tripOver() ? 'Die Reise hat gekostet' : 'Die Reise kostet'}</small><b>${eur(S.total)}</b>${S.n > 1 ? `<p>pro Person ${eur(Math.round(S.total / S.n))} im Schnitt</p>` : ''}</div>${S.open ? `<p class="sumo">${eur(S.open)} noch offen</p>` : ''}<span class="sml">So setzt es sich zusammen${CHR}</span><span class="gl"></span></button>`; }
 function sumPageHTML() { const S = tripSum(), cost = areas().cost;
-  let h = `<div class="hd"><h1>Was kostet die Reise?</h1><p class="sub">${esc(T.info.name)}</p></div>`;
+  let h = `<div class="hd"><h1>${tripOver() ? 'Was hat die Reise gekostet?' : 'Was kostet die Reise?'}</h1><p class="sub">${esc(T.info.name)}</p></div>`;
   if (!S.list.length && !S.costs.length) return h + `<div class="card"><div class="empty"><b>Noch nichts eingetragen</b>Hier steht, was die Reise kostet, sobald es Buchungen${cost ? ' oder Ausgaben' : ''} gibt.</div></div>`;
   const line = (ic, t, amt, sub, cls = '') => `<div class="krow${cls}"><span class="bic${cls.includes('o') ? ' o' : ''}">${ic}</span><span class="gr"><span class="bl"><b>${t}</b><span class="amt">${eur(amt)}</span></span>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
   const nb = k => k + (k === 1 ? ' Buchung' : ' Buchungen');
   h += `<p class="sec">Gebucht</p><div class="rows">` + (S.cats.length ? S.cats.map(([k, l]) => { const np = l.filter(b => !bAmt(b)).length;
       return line(SV(BKIND[k][2]), BKIND[k][1], S.sum(l), esc(nb(l.length) + (np ? ` · ${np} ohne eigenen Preis` : ''))); }).join('') : `<div class="krow"><span class="gr"><small>Noch keine Buchungen</small></span></div>`) + '</div>';
   if (cost) h += `<p class="sec">Unterwegs ausgegeben</p><div class="rows">${line(SV(MP.euro), 'Gemeinsame Ausgaben', S.spent, esc(S.spentL.length + (S.spentL.length === 1 ? ' Ausgabe' : ' Ausgaben') + (S.dup ? ` · ${S.dup} schon bei den Buchungen gezählt` : '')))}</div>`;
-  h += `<div class="card sumt"><div class="bl"><b>Die Reise kostet</b><span class="amt">${eur(S.total)}</span></div>${S.n > 1 ? `<div class="bl"><span>÷ ${S.n} Mitreisende</span><span class="amt">${eur(Math.round(S.total / S.n))}</span></div><div class="bl"><span>Dein Anteil</span><span class="amt">${eur(S.mine)}</span></div>` : ''}</div>`;
+  h += `<div class="card sumt"><div class="bl"><b>${tripOver() ? 'Die Reise hat gekostet' : 'Die Reise kostet'}</b><span class="amt">${eur(S.total)}</span></div>${S.n > 1 ? `<div class="bl"><span>÷ ${S.n} Mitreisende</span><span class="amt">${eur(Math.round(S.total / S.n))}</span></div><div class="bl"><span>Dein Anteil</span><span class="amt">${eur(S.mine)}</span></div>` : ''}</div>`;
   if (S.n > 1) h += `<p class="hint">Buchungen werden gleich auf alle geteilt. Ausgaben zählen so, wie sie in „Ausgaben“ eingetragen sind, darum kann dein Anteil vom Schnitt abweichen.</p>`;
   if (S.unpaid.length || S.unbooked.length) h += `<p class="sec">Noch offen</p><div class="rows">` + (S.unpaid.length ? line(SV(MP.clock), 'Noch nicht bezahlt', S.sum(S.unpaid), esc(S.unpaid.map(b => b.title).join(', ')), ' o') : '') + (S.unbooked.length ? line(SV(MP.help), 'Noch nicht gebucht', S.sum(S.unbooked), esc(S.unbooked.map(b => b.title).join(', ')), ' o') : '') + '</div><p class="hint">Ist schon in der Summe oben enthalten.</p>';
   if (cost) h += `<p class="hint">Wer wem Geld schuldet, rechnet „Ausgaben“ aus.</p><button class="txb" type="button" data-a="tocost2" style="margin:0 4px">Zu den Ausgaben${CHR}</button>`;
@@ -2408,7 +2412,7 @@ const BAR = () => barMap ? MAPTABS() : TABS;
 // Reiter je nach Bereichen der Reise (Aktivitäten immer; Essen, Kosten, Mein Plan wählbar)
 function buildBar() { const L = BAR(); NT = L.length; trow.innerHTML = L.map(([k, n]) => `<button class="tab" type="button" data-t="${k}">${ICF[k]}<span>${n}</span></button>`).join('');
   lens.innerHTML = lensL.innerHTML = lensR.innerHTML = L.map(([k, n]) => `<div class="tab" data-t="${k}">${ICF[k]}<span>${n}</span></div>`).join(''); if (barReady) geo(); }
-let W = 347, tw = 84;
+let W = 347, tw = 84, pw = 0;   // pw: Mindestbreite der Pille, damit lange Namen („Buchungen“) mit Rand darin stehen (Lars 7.12.2026)
 // Uhr-App nachgemessen: Die vordere Kante der Lupe springt sofort zum neuen Reiter, die hintere schnappt ca. 45 ms später nach. Deshalb zwei Federn.
 const XL = new Spring(0, 1750, .86, .3), XR = new Spring(0, 1750, .86, .3), Lf = new Spring(0, 600, .72, .004);
 let trailT = 0, aimL = 0;
@@ -2421,7 +2425,7 @@ function aim(l, stretch) { trailT = 0; aimL = l; const r = l + tw, cur = (XL.x +
 // Breite: wie bei Apple richtet sie sich nach der Zahl der Reiter (bei 4 Reitern volle Breite wie in der Vorlage)
 function geo() { const lc = document.documentElement.classList.contains('lc'); W = Math.min(Math.max(innerWidth - 28 - (lc ? 74 : 0), 220), 420, NT * 104 + 10); tw = (W - 10) / NT;
   if (lc) { const L = Math.max(14, (innerWidth - W - 74) / 2); bar.style.left = L + 'px'; $('fab').style.left = (L + W + 10) + 'px'; } else bar.style.left = '';
-  bar.style.setProperty('--W', W + 'px'); pill.style.width = tw + 'px'; mark(); trailT = 0; XL.t = idx() * tw; XR.t = XL.t + tw; XL.snap(); XR.snap(); drawBar(); }
+  bar.style.setProperty('--W', W + 'px'); pw = 0; pill.style.width = tw + 'px'; mark(); trailT = 0; XL.t = idx() * tw; XR.t = XL.t + tw; XL.snap(); XR.snap(); drawBar(); }
 const idx = () => Math.max(0, BAR().findIndex(t => t[0] === (barMap ? mapF : tab)));
 function mark() { for (const r of [trow, lens, lensL, lensR]) [...r.children].forEach((b, i) => { b.classList.toggle('on', i === idx()); if (r === trow) b.setAttribute('aria-current', i === idx() ? 'page' : 'false'); }); }
 let raf = 0, last = 0;
@@ -2433,7 +2437,10 @@ function tick(t) { const dt = Math.min(.034, (t - last) / 1000); last = t; if (t
 const LG = { x: .3, y: .11, m: .08 };
 function drawBar() {
   const l = Lf.x, lc = Math.max(0, Math.min(1, l)), s = 1 + LG.y * l, mx = W - 10;
-  let a = XL.x, b = XR.x; if (a < 0) a *= .35; if (b > mx) b = mx + (b - mx) * .35;
+  let a = XL.x, b = XR.x;
+  if (!pw && trow.offsetWidth) { const ws = [...trow.querySelectorAll('.tab span')].map(x => x.scrollWidth), m = Math.max(0, ...ws); if (m) { pw = Math.min(tw + 24, tw + 2 * Math.max(0, (tw - m) / 2 - 2), Math.max(tw, m + 26)); bar.style.setProperty('--ed', ((pw - tw) / 2).toFixed(1) + 'px'); } }   // erst messen, wenn die Leiste sichtbar ist; nie über die Namen der Nachbarn
+  if (b - a < pw && a >= 0 && b <= mx) { const c = (a + b) / 2; a = c - pw / 2; b = c + pw / 2; if (a < 0) { b -= a; a = 0; } if (b > mx) { a -= b - mx; b = mx; } }
+  if (a < 0) a *= .35; if (b > mx) b = mx + (b - mx) * .35;
   const w0 = Math.max(tw * .72, b - a), w = w0 * (1 + LG.x * l) / s, px = a - (w - w0) / 2;   // breiter über die Breite, nicht über die Skalierung: Enden bleiben Halbkreise
   pill.style.width = w.toFixed(2) + 'px'; pill.style.transform = `translate3d(${px}px,0,0) scale(${s.toFixed(4)})`;
   const cs = (1 + LG.m * lc) / s, e = 14 * lc, org = (px + w / 2 + 5).toFixed(1) + 'px 32px', tr = `translate3d(${-px}px,0,0) scale(${cs.toFixed(4)})`;
