@@ -1219,7 +1219,7 @@ function tabDot(k) { if (!T || T.st !== 'ok') return false;
 function draw(force) {
   if (!force && (inField() || slides)) { pending = true; return; }   // während jemand tippt, nichts neu aufbauen (iPhone würde die Tastatur schließen)
   pending = false; drawnDay = today();
-  if (!F && !Cf && !Rv && !Bf && !(Ed && Ed.d) && !pasteOpen) { formY = null; const A = $('app'); if (A && A.dataset.fr) { delete A.dataset.fr; A.style.minHeight = ''; } }   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
+  if (!F && !Cf && !Rv && !Bf && !(Ed && Ed.d) && !pasteOpen) { formY = null; const A = $('app'); if (A && A.dataset.fr && !(document.activeElement && A.contains(document.activeElement) && document.activeElement.matches('input,textarea'))) { delete A.dataset.fr; A.style.minHeight = ''; } }   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
   const A = $('app'), key = view.n + '|' + (view.n === 'new' ? Wz.step : '') + '|' + (T ? T.st : '') + '|' + (J ? J.st : ''), fresh = key !== lastKey; lastKey = key;
   const act = document.activeElement, fk = act && A.contains(act) && act.dataset.k, sel = fk && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null;
   const inTrip = view.n === 'trip' && T && T.st === 'ok';
@@ -1249,7 +1249,7 @@ function draw(force) {
   if (tabSw) { tabSw = false; if (!calm()) for (const n of A.children) { if (n.classList.contains('hd')) { const i = n.querySelector('.hinfo'); if (i && !hadInfo) i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); } else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); } }   // Reiterwechsel: Kopf (Titel, Verlauf) bleibt stehen, nur der Inhalt blendet ein
   else if (fresh && !calm() && !navBusy) { A.classList.remove('fade'); void A.offsetWidth; A.classList.add('fade'); }
   A.querySelectorAll('textarea[data-cmi]').forEach(t => { if (t.value) growCm(t); });
-  topTitle(); document.documentElement.classList.toggle('fo', !!(view.n === 'trip' && (F || Cf || Rv)));   // Formular offen: Reiter-Leiste weg (verdeckt sonst die Knöpfe)
+  topTitle(); document.documentElement.classList.toggle('fo', !!(view.n === 'trip' && (F || Cf || Rv || Bf)));   // Formular offen: Reiter-Leiste weg (verdeckt sonst die Knöpfe)
   if (fk) { const el = A.querySelector(`[data-k="${CSS.escape(fk)}"]`); if (el) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   if (sn) flipPlay(sn, flash);
   if (flash) { const el = A.querySelector(`[data-id="${flash}"]`); flash = null; if (el && !calm()) el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' }); }
@@ -1882,7 +1882,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'sback') { try { await wrote(updateDoc(shopRef(sid), { ['shop.' + k2 + '.arch']: deleteField(), ['shop.' + k2 + '.ok']: false }), 'Wieder auf der Liste'); } catch (err) { console.error(err); toast(FAIL); } return; }
   // Kosten
   if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people) }; draw(true); openForm('#cform', '#ct'); return; }
-  if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform'); return; }
+  if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform', '#ca'); return; }
   if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }); }
   if (a === 'call') return morph('#cform', () => { Cf.for = Cf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
   if (a === 'csave') return saveCost();
@@ -1907,7 +1907,7 @@ $('app').addEventListener('click', async e => {
   // Reise bearbeiten
   if ((a === 'sopen' || a === 'lopen' || a === 'ladd') && Ed.d && !await keepOrDrop(Ed.d)) return;
   if (a === 'sopen') return sopenFn(b.closest('[data-stop]').dataset.stop);
-  if (a === 'lopen') { const id2 = b.closest('[data-leg]').dataset.leg, x = (T.info.travel || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'leg', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openAnim('#app .edw'); return; }
+  if (a === 'lopen') { const id2 = b.closest('[data-leg]').dataset.leg, x = (T.info.travel || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'leg', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openForm('#app .edw'); return; }
   if (a === 'ladd') { const d = { id: rid(8), kind: 'flug', title: '', who: [] }; Object.assign(Ed, { kind: 'leg', open: d.id, d, isNew: true, derr: '' }); draw(true); openForm('#app .edw', '#elt'); return; }
   if (a === 'dcancel') { if (!await keepOrDrop(Ed.d)) return; return closeForm('#app .edw', () => { if (Ed.d) delete PS['stay-' + Ed.d.id]; Object.assign(Ed, { kind: '', open: '', d: null, isNew: false, derr: '' }); }); }
   if (a === 'dsave') return saveDraft();
@@ -1950,11 +1950,13 @@ function glideTo(y, done) { const A = $('app'), max = document.documentElement.s
 // Formular öffnen: Formular steht sofort in voller Größe (das iPhone rechnet dann richtig), blendet ein, die Seite gleitet so,
 // dass es direkt unter der Leiste oben steht; erstes Feld bekommt sofort den Fokus (noch im Tipp, sonst keine Tastatur)
 let formY = null;
+// Gleitet zu y; reicht die Seite dafür nicht (kurze Seite, Feld ganz unten), kommt unten Platz dazu, damit das Feld trotzdem hochkommt und nicht unter der Tastatur liegt (verfällt in draw, sobald nichts mehr offen ist)
+function glideRoom(y) { const A = $('app'), room = y - (document.documentElement.scrollHeight - innerHeight);
+  if (room > 0) { A.style.minHeight = (A.offsetHeight + room) + 'px'; A.dataset.fr = '1'; }
+  glideTo(y); }
 function openForm(el, fsel) { [F, Cf, Rv, Bf, Ed && Ed.d].forEach(baseline); el = q(el); if (!el) return; if (formY == null) formY = scrollY;
   if (!calm()) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: MO.on });
-  const y = el.getBoundingClientRect().top + scrollY - topGap(), A = $('app'), room = y - (document.documentElement.scrollHeight - innerHeight);
-  if (room > 0) { A.style.minHeight = (A.offsetHeight + room) + 'px'; A.dataset.fr = '1'; }   // kurze Seite (z. B. Startseite): Platz darunter, damit das Formular trotzdem nach oben kommt und nicht unter der Tastatur liegt
-  glideTo(y);
+  glideRoom(el.getBoundingClientRect().top + scrollY - topGap());
   const f = fsel && document.querySelector(fsel); if (f) f.focus({ preventScroll: true }); }
 // Formular schließen: Tastatur weg, Formular gleitet zu, die Seite bleibt erst stehen und gleitet dann dorthin zurück, wo wir vorher waren (kein Springen)
 function closeForm(el, clear = () => {}) { const ae = document.activeElement; if (ae && ae.blur && $('app').contains(ae)) ae.blur();
@@ -2147,7 +2149,7 @@ function seeCost(cid) { Bf = null; formY = null; tab = 'cost'; mark(); XL.t = id
 function bookToCost(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: x.title, amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: x.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); }
 async function setBook(id, d, msg) { if (!T.books.some(y => y.id === id)) return toast('Die Buchung gibt es nicht mehr'); try { await wrote(updateDoc(tdoc(T.id, 'books', id), { ...d, ets: Date.now(), eby: T.me }), msg); } catch (e) { console.error(e); toast(FAIL); } }
 // Ziele in „Reise bearbeiten“: ⋯ wie überall (Bearbeiten · Nach oben · Entfernen)
-async function sopenFn(id2) { if (Ed && Ed.d && Ed.open !== id2 && isDirty(Ed.d) && !await keepOrDrop(Ed.d)) return; const x = (T.info.stops || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'stop', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openAnim('#app .edw'); }
+async function sopenFn(id2) { if (Ed && Ed.d && Ed.open !== id2 && isDirty(Ed.d) && !await keepOrDrop(Ed.d)) return; const x = (T.info.stops || []).find(z => z.id === id2); if (!x) return; Object.assign(Ed, { kind: 'stop', open: id2, d: clone(x), isNew: false, derr: '' }); baseline(Ed.d); draw(true); openForm('#app .edw'); }
 async function sdelstFn(id2) { const x = (T.info.stops || []).find(z => z.id === id2); if (!x || !await ask({ t: `„${x.name}“ entfernen?`, m: 'Das Ziel verschwindet für alle. Vorschläge und Buchungen bleiben.', ok: 'Entfernen', danger: true })) return;
     try { await updateDoc(tdoc(T.id), { stops: (T.info.stops || []).filter(z => z.id !== id2) }); toast('Entfernt'); } catch (err) { console.error(err); toast(FAIL); } }
 async function supFn(id2) { const l = clone(T.info.stops || []), i2 = l.findIndex(z => z.id === id2); if (i2 > 0) { const [x] = l.splice(i2, 1); l.splice(i2 - 1, 0, x); try { await updateDoc(tdoc(T.id), { stops: l }); } catch (err) { console.error(err); toast(FAIL); } } }
@@ -2274,8 +2276,8 @@ function menuFor(btn) { const k = btn.dataset.menu;
     return g; }
   if (k === 'act') { const id = btn.closest('[data-id]').dataset.id, a = T.acts.find(x => x.id === id); if (!a) return null; const g = [[], []];
     if (canEdit(a)) g[0].push([MP.edit, 'Bearbeiten', () => { F = { id, cat: a.cat || 'act', title: a.title, desc: a.desc || '', day: a.day || '', time: a.time || '', kind: a.kind || '', place: a.place ? { ...a.place } : null, stop: (T.info.stops || []).some(z => z.id === a.stop) ? a.stop : '' }; if (F.day && T.info.from && !tripDays(T.info).includes(F.day)) F.day = ''; draw(true); openForm('#form'); }]);   // gelöschtes Ziel / Tag außerhalb der Reise: Formular zeigt „Egal wo“/„Flexibel“, also auch so speichern
-    if (canEdit(a) && !a.done) g[0].push([MP.clock, a.res ? 'Reservierung ändern' : 'Reservierung', () => { Rv = { id, t: (a.res || {}).t || '', p: (a.res || {}).p || '' }; draw(true); openForm(`#app [data-id="${CSS.escape(id)}"] .rvw`); }]);
-    g[0].push([MP.cm, 'Kommentar', () => { cmOpen.add(id); readCm(id); draw(true); const el = document.querySelector(`#app [data-k="cm-${CSS.escape(id)}"]`); if (el) { glideTo(el.getBoundingClientRect().top + scrollY - innerHeight * .3); el.focus({ preventScroll: true }); } }]);
+    if (canEdit(a) && !a.done) g[0].push([MP.clock, a.res ? 'Reservierung ändern' : 'Reservierung', () => { Rv = { id, t: (a.res || {}).t || '', p: (a.res || {}).p || '' }; draw(true); openForm(`#app [data-id="${CSS.escape(id)}"] .rvw`, a.res ? null : '#rvt'); }]);   // neu: Cursor gleich ins erste Feld, Bearbeiten ohne Tastatur (wie bei allen Formularen)
+    g[0].push([MP.cm, 'Kommentar', () => { cmOpen.add(id); readCm(id); draw(true); const el = document.querySelector(`#app [data-k="cm-${CSS.escape(id)}"]`); if (el) { glideRoom(el.getBoundingClientRect().top + scrollY - innerHeight * .3); el.focus({ preventScroll: true }); } }]);
     if (a.cat === 'food' && a.kind === 'cook' && !a.done && shopOn()) g[0].push([MP.cart, 'Einkaufsliste', () => { shopOpen.add(id); draw(true); const el = document.querySelector(`#app [data-shi="${CSS.escape(id)}"]`); if (el) glideTo(el.getBoundingClientRect().top + scrollY - innerHeight * .3); }]);
     if (areas().cost) g[0].push([MP.euro, 'Ausgabe eintragen', () => { tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: a.title, amt: '', dt: today(), by: T.me, for: (sigBy()[id] || []).length > 1 ? [...sigBy()[id]] : Object.keys(T.people) }; draw(true); scrollTo(0, 0); openForm('#cform', '#ca'); }]);
     g[1].push(a.done ? [MP.back, 'Wieder offen', () => setDone(id, false)] : [MP.done, 'Als erledigt markieren', () => setDone(id, true)]);
