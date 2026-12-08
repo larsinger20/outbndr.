@@ -9,7 +9,7 @@
   "theme_color": "#f2f2f7",
   "lang": "de",
   "icons": [
-    { "src": "outbndr-b-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "outbndr-b-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "outbndr-r-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "outbndr-r-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
