@@ -1219,7 +1219,7 @@ function tabDot(k) { if (!T || T.st !== 'ok') return false;
 function draw(force) {
   if (!force && (inField() || slides)) { pending = true; return; }   // während jemand tippt, nichts neu aufbauen (iPhone würde die Tastatur schließen)
   pending = false; drawnDay = today();
-  if (!F && !Cf && !Rv && !Bf && !(Ed && Ed.d)) formY = null;   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
+  if (!F && !Cf && !Rv && !Bf && !(Ed && Ed.d) && !pasteOpen) { formY = null; const A = $('app'); if (A && A.dataset.fr) { delete A.dataset.fr; A.style.minHeight = ''; } }   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
   const A = $('app'), key = view.n + '|' + (view.n === 'new' ? Wz.step : '') + '|' + (T ? T.st : '') + '|' + (J ? J.st : ''), fresh = key !== lastKey; lastKey = key;
   const act = document.activeElement, fk = act && A.contains(act) && act.dataset.k, sel = fk && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null;
   const inTrip = view.n === 'trip' && T && T.st === 'ok';
@@ -1830,11 +1830,11 @@ $('app').addEventListener('click', async e => {
   if (a === 'home') return go('#/');
   if (a === 'open') return go('#/r/' + id);
   if (a === 'new') { if (Wz && Wz.t) Wz = null; return go('#/neu'); }   // angefangener Entwurf bleibt (bis zum Neuladen)
-  if (a === 'paste') { pasteOpen = true; draw(true); $('pl')?.focus(); openAnim('#pform'); return; }   // Feld sofort, Fokus noch im Tipp (sonst keine Tastatur); kein readText: das iPhone zeigte dafür nur die Blase „Einsetzen“
+  if (a === 'paste') { pasteOpen = true; draw(true); openForm('#pform', '#pl'); return; }   // Feld sofort, Fokus noch im Tipp (sonst keine Tastatur); kein readText: das iPhone zeigte dafür nur die Blase „Einsetzen“
   if (a === 'apphide') return shut('#app .appc', null, () => { store.set('outbndr.apphide', true); draw(true); });
   if (a === 'carry') return copyCarry();
   if (a === 'copyinv') return copy(location.href, 'Kopiert. Jetzt outbndr zum Home-Bildschirm hinzufügen.');
-  if (a === 'pasteX') { document.activeElement?.blur?.(); return shut('#pform', null, () => { pasteOpen = false; pasteVal = ''; pasteErr = ''; draw(true); }); }
+  if (a === 'pasteX') return closeForm('#pform', () => { pasteOpen = false; pasteVal = ''; pasteErr = ''; });
   if (a === 'pasteGo') return pasteGo();
   if (a === 'wnext') return wizNext();
   if (a === 'wskip') return wizSkip();
@@ -1952,11 +1952,13 @@ function glideTo(y, done) { const A = $('app'), max = document.documentElement.s
 let formY = null;
 function openForm(el, fsel) { [F, Cf, Rv, Bf, Ed && Ed.d].forEach(baseline); el = q(el); if (!el) return; if (formY == null) formY = scrollY;
   if (!calm()) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: MO.on });
-  glideTo(el.getBoundingClientRect().top + scrollY - topGap());
+  const y = el.getBoundingClientRect().top + scrollY - topGap(), A = $('app'), room = y - (document.documentElement.scrollHeight - innerHeight);
+  if (room > 0) { A.style.minHeight = (A.offsetHeight + room) + 'px'; A.dataset.fr = '1'; }   // kurze Seite (z. B. Startseite): Platz darunter, damit das Formular trotzdem nach oben kommt und nicht unter der Tastatur liegt
+  glideTo(y);
   const f = fsel && document.querySelector(fsel); if (f) f.focus({ preventScroll: true }); }
 // Formular schließen: Tastatur weg, Formular gleitet zu, die Seite bleibt erst stehen und gleitet dann dorthin zurück, wo wir vorher waren (kein Springen)
 function closeForm(el, clear = () => {}) { const ae = document.activeElement; if (ae && ae.blur && $('app').contains(ae)) ae.blur();
-  const A = $('app'), y0 = formY; formY = null;
+  const A = $('app'), y0 = formY; formY = null; delete A.dataset.fr;
   shut(el, null, () => { A.style.minHeight = (document.documentElement.scrollHeight - A.offsetTop) + 'px'; clear(); draw(true);
     const fin = () => { A.style.minHeight = ''; };
     if (y0 != null && Math.abs(y0 - scrollY) > 2) glideTo(y0, fin); else fin(); }); }
