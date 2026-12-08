@@ -1749,7 +1749,7 @@ function objFor(el) { const o = el.dataset.o;
   if (o === 'ed2y') return Ed && Ed.d ? (Ed.d.stay = Ed.d.stay || {}) : null;
   return view.n === 'new' ? Wz : view.n === 'join' ? J : view.n === 'profile' ? Pf : F; }
 $('app').addEventListener('input', e => { const el = e.target, f = el.dataset.f;
-  if (el.dataset.k === 'paste') { pasteVal = el.value; return; }
+  if (el.dataset.k === 'paste') { pasteVal = el.value; if (parseInvite(pasteVal) || (parseCarry(pasteVal) || []).length) { el.blur(); pasteGo(); } return; }   // eingefügter Link öffnet gleich
   if (el.dataset.cmi != null) { cmDraft[el.closest('[data-id]').dataset.id] = el.value; growCm(el); return; }
   if (el.dataset.shi != null) { shopDraft[el.dataset.shi] = el.value; return; }
   if (el.dataset.pk) { const k = el.dataset.pk; if (k === 'wstop') Wz.q = el.value; else if (k === 'estop') Ed.q = el.value; else if (k === 'fplace' && F) { F.pq = el.value; if (!F.place || el.value.trim() !== F.place.name) F.place = el.value.trim() ? { name: el.value.trim() } : null; }
@@ -1825,8 +1825,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'home') return go('#/');
   if (a === 'open') return go('#/r/' + id);
   if (a === 'new') { if (Wz && Wz.t) Wz = null; return go('#/neu'); }   // angefangener Entwurf bleibt (bis zum Neuladen)
-  if (a === 'paste') { if (APP && navigator.clipboard && navigator.clipboard.readText) { try { const t = await navigator.clipboard.readText(); if (parseInvite(t) || parseCarry(t)) { pasteVal = t; return pasteGo(); } } catch (e) {} }
-    pasteOpen = true; draw(true); $('pl')?.focus(); openAnim('#pform'); return; }
+  if (a === 'paste') { pasteOpen = true; draw(true); $('pl')?.focus(); openAnim('#pform'); return; }   // Feld sofort, Fokus noch im Tipp (sonst keine Tastatur); kein readText: das iPhone zeigte dafür nur die Blase „Einsetzen“
   if (a === 'apphide') return shut('#app .appc', null, () => { store.set('outbndr.apphide', true); draw(true); });
   if (a === 'carry') return copyCarry();
   if (a === 'copyinv') return copy(location.href, 'Kopiert. Jetzt outbndr zum Home-Bildschirm hinzufügen.');
