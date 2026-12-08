@@ -556,6 +556,11 @@ main.wash .mapb{background:var(--card)}
 #map{position:absolute;inset:0}
 .mtop{position:absolute;z-index:500;left:0;right:0;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center;padding:0 max(16px,env(safe-area-inset-left,0px))}
 .mtop .nb{position:static}
+#mtheme{margin-left:auto}
+#mtheme svg{position:absolute;transition:opacity .25s ease,transform .35s cubic-bezier(.32,.72,0,1)}
+#mapv .msun,#mapv.mdk .mmoon{opacity:0;transform:rotate(-60deg) scale(.6)}
+#mapv.mdk .msun{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){#mtheme svg{transition:none}}
 .mpin{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--c,var(--acb));box-shadow:0 0 0 2.5px #fff,0 3px 8px rgba(0,0,0,.35)}
 .mpin svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mpin.done{opacity:.55}
@@ -708,7 +713,7 @@ html.kb #tbar,html.fo #tbar{opacity:0;pointer-events:none;translate:0 24px}html.
   <div class="clip"><div class="trow" id="trow"></div></div>
   <div class="rowc"><div class="trow" id="prow" style="pointer-events:none"><div class="pill" id="pill"><div class="pf"></div><div class="pg"></div><div class="lw"><div class="lm" id="lm"><div class="lens" id="lens"></div></div><div class="ls l" id="lsl"><div class="st"><div class="lens" id="lensL"></div></div></div><div class="ls r" id="lsr"><div class="st"><div class="lens" id="lensR"></div></div></div></div></div></div></div>
 </nav>
-<div id="mapv" hidden><div id="map" aria-label="Karte"></div><div class="mtop"><button class="nb lq" id="mclose" type="button" aria-label="Karte schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="gl"></span></button></div><div class="mnone" id="mnote" hidden></div></div>
+<div id="mapv" hidden><div id="map" aria-label="Karte"></div><div class="mtop"><button class="nb lq" id="mclose" type="button" aria-label="Karte schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="gl"></span></button><button class="nb lq" id="mtheme" type="button" aria-label="Dunkle Karte"><svg class="mmoon" viewBox="0 0 24 24"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/></svg><svg class="msun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span class="gl"></span></button></div><div class="mnone" id="mnote" hidden></div></div>
 
 <script type="module">
 /*FIREBASE-ANFANG (die Testkopie ersetzt diesen Block durch Beispieldaten)*/
@@ -2313,6 +2318,9 @@ function loadGmaps() { if (window.google && google.maps && google.maps.OverlayVi
     const s = document.createElement('script'); s.async = true; s.src = 'https://maps.googleapis.com/maps/api/js?' + (GMAPS_KEY ? 'key=' + encodeURIComponent(GMAPS_KEY) + '&' : '') + 'v=weekly&language=de&region=DE&loading=async&callback=__gmReady';
     s.onerror = () => { clearTimeout(to); gmP = null; rej(new Error('Laden fehlgeschlagen')); }; document.head.append(s); });
   return gmP; }
+// Helle oder dunkle Karte, unabhängig vom iPhone (Wunsch Lars 8.12.2026); ohne eigene Wahl wie das iPhone. Kacheln und Pins folgen weiter der App (wie Apple Karten)
+const mapDark = () => { const v = store.get('outbndr.mapdark', null); return v === null ? matchMedia('(prefers-color-scheme: dark)').matches : !!v; };
+function mapTheme(d) { $('mapv').classList.toggle('mdk', d); $('mtheme').setAttribute('aria-label', d ? 'Helle Karte' : 'Dunkle Karte'); $('map').style.background = d ? '#1d1f22' : '#e9e6df'; if (MAP) MAP.setOptions({ styles: d ? GDARK : [] }); }
 function mapErr() { $('mload')?.remove(); const n = $('mnote'); n.hidden = false; n.textContent = 'Die Karte lädt gerade nicht. Bitte später nochmal versuchen.'; }
 // HTML an einem Punkt der Karte (Pin oder Info-Kachel)
 function gpinClass() { return class extends google.maps.OverlayView {
@@ -2332,12 +2340,12 @@ function closePop(now) { if (mapPop) { now ? mapPop.setMap(null) : mapPop.fadeOu
 function openPop(pos, html) { closePop(); mapPop = new GPin(pos, html, 'gpop', 1000, null); mapPop.setMap(MAP); MAP.panTo(pos); }
 async function openMap(btn) { mapBtn = btn; mapF = tab === 'food' ? 'food' : tab === 'plan' ? 'mine' : 'all';
   const v = $('mapv'), r = btn.getBoundingClientRect(); v.style.setProperty('--mx', (r.left + r.width / 2) + 'px'); v.style.setProperty('--my', (r.top + r.height / 2) + 'px');
-  v.hidden = false; history.pushState({ map: 1 }, ''); mapBar(true);
+  v.hidden = false; mapTheme(mapDark()); history.pushState({ map: 1 }, ''); mapBar(true);
   if (!calm()) { v.animate([{ transform: 'scale(.12)', opacity: 0, borderRadius: '40px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 400, easing: 'cubic-bezier(.32,.72,0,1)' }); $('app').animate([{ transform: 'none' }, { transform: 'scale(.94)', opacity: .6 }], { duration: 400, easing: 'cubic-bezier(.32,.72,0,1)' }); }
   if (mapErrd) return mapErr();
   if (!MAP) { $('mnote').hidden = true; if (!$('mload')) $('map').insertAdjacentHTML('afterend', '<div class="mload" id="mload">Karte lädt …</div>'); }
   try { await loadGmaps(); } catch (e) { return mapErr(); }
-  if (!MAP) { GPin = gpinClass(); const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  if (!MAP) { GPin = gpinClass(); const dark = mapDark();
     MAP = new google.maps.Map($('map'), { center: { lat: 48, lng: 11 }, zoom: 4, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy', keyboardShortcuts: false, backgroundColor: dark ? '#1d1f22' : '#f2f2f7', ...(dark ? { styles: GDARK } : {}) });
     MAP.addListener('click', closePop); let lq = 0; new MutationObserver(() => { if (!lq) lq = requestAnimationFrame(() => { lq = 0; liftGm(); }); }).observe($('map'), { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] }); }   // Google fügt Logo und Hinweise erst später ein
   $('mload')?.remove(); if (!mapErrd) paintMap(true); setTimeout(liftGm, 450); }
@@ -2367,6 +2375,7 @@ function paintMap(fit) { if (!MAP || !T || !GPin) return; closePop(); mapLayer.f
     else if (pts.length) { MAP.setCenter(pts[0]); MAP.setZoom(13); } else { MAP.setCenter({ lat: 48, lng: 11 }); MAP.setZoom(4); } } }
 $('mapv').addEventListener('click', e => {
   const g = e.target.closest('[data-mgo]'); if (g) { const id = g.dataset.mgo; closeMap(); setTimeout(() => goToCard(id), 360); return; }
+  if (e.target.closest('#mtheme')) { const d = !$('mapv').classList.contains('mdk'); store.set('outbndr.mapdark', d); mapTheme(d); return; }
   if (e.target.closest('#mclose')) closeMap(); });
 
 /* ---------- Oberer Rand: ab etwas Scrollen unscharf; ist der große Titel weg, steht er klein in der Mitte (wie iOS) ---------- */
