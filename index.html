@@ -350,6 +350,8 @@ main.rcl.mst{animation:none}
 .skl.w{background:rgba(255,255,255,.28)}
 .skr{display:flex;align-items:center;gap:10px;margin-top:16px}
 .skr .skl{margin:0}
+.skh{position:relative;border-radius:0}.skh .skl{position:absolute;left:0;top:50%;translate:0 -50%;margin:0;width:55%}.skh .skl.t{width:70%;height:30px}
+.jsk{border-radius:0}.jsk>.fl:first-child{margin-top:0}.jsk .fi{background:var(--skb);box-shadow:none}.jsk .fi::placeholder{color:transparent}.jsk .col i{background:var(--skb)!important;box-shadow:none;color:transparent}.jsk .btn{background:var(--skb);pointer-events:none}
 .skg{display:block;min-height:48px;pointer-events:none}
 .addrow .skg{min-height:0;height:50px}
 .mapb.skg{width:56px;padding:0}
@@ -1256,7 +1258,7 @@ function draw(force) {
   if (!force && (inField() || slides)) { pending = true; return; }   // während jemand tippt, nichts neu aufbauen (iPhone würde die Tastatur schließen)
   pending = false; drawnDay = today();
   if (!F && !Cf && !Rv && !Bf && !(Ed && Ed.d) && !pasteOpen) { formY = null; const A = $('app'); if (A && A.dataset.fr && !(document.activeElement && A.contains(document.activeElement) && document.activeElement.matches('input,textarea'))) { delete A.dataset.fr; A.style.minHeight = ''; } }   // kein Formular offen: gemerkte Scroll-Stelle verfällt (sonst sprang die Seite beim nächsten „Abbrechen“ dorthin)
-  const A = $('app'), key = view.n + '|' + (view.n === 'new' ? Wz.step : '') + '|' + (T ? T.st : '') + '|' + (J ? J.st : ''), fresh = key !== lastKey, fromSkel = fresh && view.n === 'trip' && /^trip\|\|load\|/.test(lastKey || '') && T && T.st === 'ok'; lastKey = key;
+  const A = $('app'), key = view.n + '|' + (view.n === 'new' ? Wz.step : '') + '|' + (T ? T.st : '') + '|' + (J ? J.st : ''), fresh = key !== lastKey, fromSkel = fresh && (T && T.st === 'ok' && (lastKey || '').startsWith(view.n + '||load|') || view.n === 'join' && J && J.st === 'form' && /^join\|\|[^|]*\|load$/.test(lastKey || '')); lastKey = key;
   const act = document.activeElement, fk = act && A.contains(act) && act.dataset.k, sel = fk && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null;
   const inTrip = view.n === 'trip' && T && T.st === 'ok';
   if (inTrip) { if (F && F.id !== 'new' && !alive(F.id)) F = null; if (Rv && !alive(Rv.id)) Rv = null; if (Cf && Cf.id && !T.costs.some(c => c.id === Cf.id)) Cf = null; if (Bf && Bf.id && !T.books.some(x => x.id === Bf.id)) Bf = null; }
@@ -1267,7 +1269,7 @@ function draw(force) {
   if (view.n === 'home') h = homeHTML();
   else if (view.n === 'new') { h = wizHTML(); back = Wz.step === WSTEPS.length - 1 ? null : 1; }
   else if (view.n === 'join') { h = joinHTML(); back = 1; }
-  else if (!T || T.st === 'load') { h = tripSkel(); back = 1; more = true; }   // ⋯ schon da (öffnet erst, wenn die Reise geladen ist), sonst springt er herein
+  else if (!T || T.st === 'load') { h = tripSkel(); back = 1; more = view.n === 'trip'; }   // ⋯ schon da (öffnet erst, wenn die Reise geladen ist), sonst springt er herein
   else if (T.st !== 'ok') { h = `<div class="q"><h1>${T.st === 'gone' ? 'Diese Reise gibt es nicht mehr' : T.st === 'err' ? 'Keine Verbindung' : 'Einladungs-Link nötig'}</h1><p class="sub">${T.st === 'err' ? 'Die Datenbank ist gerade nicht erreichbar. Bitte später nochmal versuchen.' : T.st === 'gone' ? 'Sie wurde gelöscht, oder du gehörst nicht mehr dazu.' : 'Auf diesem Gerät bist du bei dieser Reise noch nicht dabei. Öffne den Einladungs-Link der Reise, dann geht es mit deinem Namen und deiner PIN weiter.'}</p><div class="btns">${T.st === 'err' ? '<button class="btn lq" type="button" onclick="location.reload()">Nochmal<span class="gl"></span></button>' : ''}<button class="btn g lq" type="button" data-a="home">Zu meinen Reisen<span class="gl"></span></button></div></div>`; back = 1; }
   else if (view.n === 'people') { h = peopleHTML(); back = 1; }
   else if (view.n === 'profile') { h = profileHTML(); back = 1; }
@@ -1276,13 +1278,14 @@ function draw(force) {
   else if (view.n === 'info') { h = infoPageHTML(); back = 1; }
   else if (view.n === 'sum') { h = sumPageHTML(); back = 1; }
   else { h = tripHTML(); back = 1; more = true; }
-  A.className = (back ? 'nav' : '') + (view.n === 'home' && homeHero() ? ' wash home' : '') + (inTrip ? ' tabs wash' : view.n !== 'home' && view.n !== 'new' && view.n !== 'join' && T && T.st === 'load' ? ' wash' : '');
+  A.className = (back ? 'nav' : '') + (view.n === 'home' && homeHero() ? ' wash home' : '') + (inTrip ? ' tabs wash' : view.n === 'trip' && T && T.st === 'load' ? ' wash' : '');
   // Akzentfarbe folgt der Stimmung der Reise (Startseite: Meer)
   document.documentElement.dataset.m = moodOf(view.n === 'home' ? (homeHero() || {}).mood : view.n === 'new' ? Wz.mood : view.n === 'join' ? (J && J.info && J.info.mood) : T && T.info ? T.info.mood : T ? (LS.one(T.id) || {}).mood : '');
   A.innerHTML = h;
-  $('back').hidden = !back; $('more').hidden = !more; if ($('tbar').hidden === inTrip) { $('tbar').hidden = !inTrip; if (inTrip && !pw) drawBar(); }   // erst sichtbar lässt sich die Pille messen
+  $('back').hidden = !back; $('more').hidden = !more; if ($('tbar').hidden === inTrip) { $('tbar').hidden = !inTrip; if (inTrip && !pw) drawBar(); if (inTrip && fromSkel && !calm()) for (const x of $('tbar').children) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); }   // nach dem Laden blendet die Leiste ein (ihre Teile, das Glas bleibt heil)   // erst sichtbar lässt sich die Pille messen
   const lc = LAY === 'C' && inTrip; $('fab').hidden = !lc; $('mapt').hidden = !(lc && areas().map); if (document.documentElement.classList.contains('lc') !== lc) { document.documentElement.classList.toggle('lc', lc); geo(); }
   if (tabSw) { tabSw = false; if (!calm()) for (const n of A.children) { if (n.classList.contains('hd')) { const i = n.querySelector('.hinfo'); if (i && !hadInfo) i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); } else if (n.matches(TOPB) || n.querySelector(':scope > ' + TOPB)) { for (const b of n.matches(TOPB) ? [n] : n.children) (b.matches(TOPB) ? [...b.children].filter(x => !x.classList.contains('gl')) : [b]).forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' })); } else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); } }   // Reiterwechsel: Kopf (Titel, Verlauf) bleibt stehen, nur der Inhalt blendet ein
+  else if (fromSkel && !calm() && view.n === 'join') { const q = A.querySelector('.q'); if (q) for (const n of q.children) if (!n.matches('.fl') && n !== q.firstElementChild) fadeAnim(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); }   // Beitritt: Beschriftungen standen schon da
   else if (fromSkel && !calm()) { for (const n of A.children) { if (n.classList.contains('hd') || n.classList.contains('addrow')) n.querySelectorAll(':scope :is(.hinfo,.add,.mapb) > :not(.gl)').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }));   // Platzhalter hatte denselben Kopf: der bleibt stehen, nur die Schrift kommt dazu
       else fadeAnim(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); } }
   else if (fresh && !calm() && !navBusy && !quietNav) fadeAnim(A, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.32,.72,0,1)' }, true);
@@ -1363,12 +1366,13 @@ function wizHTML() { const w = Wz, s = WSTEPS[w.step], err = w.err ? `<p class="
 
 function joinHTML() { const j = J;
   if (!CFG) return `<div class="q"><h1>Noch nicht eingerichtet</h1><p class="sub">Die Datenbank von outbndr fehlt noch.</p></div>`;
-  if (!j || j.st === 'load') return `<div class="q">${slowHTML(j)}<div class="shim" style="border-radius:12px"><span class="skl" style="width:40%"></span><span class="skl t" style="margin-top:14px;height:34px;width:80%"></span><span class="skl" style="width:55%;margin-top:12px"></span></div><div class="skc shim" style="margin-top:22px"><span class="skl" style="width:30%"></span><span class="skl" style="height:46px;border-radius:14px"></span><span class="skl" style="width:30%;margin-top:16px"></span><span class="skl" style="height:46px;border-radius:14px"></span></div></div>`;
+  if (!j || j.st === 'load') { const kn = !!(j && (LS.one(j.t) || {}).re);   // Platzhalter mit denselben Zeilen und Maßen wie das Formular, damit beim Laden nichts springt
+    return `<div class="q">${slowHTML(j)}<p class="sub" style="margin:0 0 4px">${kn ? 'Auf diesem Gerät anmelden' : 'Einladung zur Reise'}</p><h1 class="skh shim"><span class="skl t"></span>&nbsp;</h1><p class="sub skh shim"><span class="skl" style="top:25%"></span><span class="skl" style="top:75%;width:45%"></span>&nbsp;<br>&nbsp;</p><div class="jsk shim" aria-hidden="true" inert>${whoHTML({ name: '', pin: '', col: '' }, {}, 'x')}<div class="btns"><span class="btn"></span></div></div></div>`; }
   if (j.st === 'err') return `<div class="q"><h1>Keine Verbindung</h1><p class="sub">Die Einladung lässt sich gerade nicht öffnen. Bitte Verbindung prüfen und nochmal versuchen.</p><div class="btns"><button class="btn lq" type="button" onclick="location.reload()">Nochmal<span class="gl"></span></button><button class="btn g lq" type="button" data-a="home">Zu meinen Reisen<span class="gl"></span></button></div></div>`;
   if (j.st === 'bad') return `<div class="q"><h1>Dieser Link gilt nicht mehr</h1><p class="sub">Bitte frag in der Gruppe nach dem aktuellen Einladungs-Link.</p><div class="btns"><button class="btn g lq" type="button" data-a="home">Zu meinen Reisen<span class="gl"></span></button></div></div>`;
   const n = Object.keys(j.people).length;
   const known = !!(LS.one(j.t) || {}).re;
-  return `<div class="q"><p class="sub" style="margin:0 0 4px">${known ? 'Auf diesem Gerät anmelden' : 'Einladung zur Reise'}</p><h1>${esc(j.info.name)}</h1><p class="sub">${esc(range(j.info.from, j.info.to))} · ${n === 1 ? '1 Person ist' : n + ' Leute sind'} schon dabei</p>
+  return `<div class="q"><p class="sub" style="margin:0 0 4px">${known ? 'Auf diesem Gerät anmelden' : 'Einladung zur Reise'}</p><h1>${esc(j.info.name)}</h1><p class="sub">${esc(range(j.info.from, j.info.to))}<br>${n === 1 ? '1 Person ist' : n + ' Leute sind'} schon dabei</p>
     ${IOSWEB ? appCardHTML('join') : ''}${whoHTML(j, j.people, 'j')}${j.err ? `<p class="err">${esc(j.err)}</p>` : ''}
     <div class="btns"><button class="btn lq" type="button" data-a="jgo"${j.busy ? ' disabled' : ''}>${j.busy ? 'Einen Moment …' : 'Mitplanen'}<span class="gl"></span></button></div>
     <p class="hint c">Schon dabei? Mit gleichem Namen und gleicher PIN kommt dein Profil auf dieses Gerät.</p></div>`; }
@@ -1409,9 +1413,14 @@ function infoPageHTML() { const { st, geo, stays, tr } = infoParts(), segs = [ge
 // Liegen unsere Tage dort in der Vorhersage, zeigen wir genau diese; sonst die nächsten 7 Tage mit Hinweis.
 const TCOL = [[-10, '#5e5ce6'], [0, '#0a84ff'], [8, '#40c8e0'], [14, '#34c759'], [20, '#ffcc00'], [26, '#ff9500'], [32, '#ff3b30']];
 function tempCol(t) { if (t <= TCOL[0][0]) return TCOL[0][1]; for (let i = 1; i < TCOL.length; i++) if (t <= TCOL[i][0]) return TCOL[i][1]; return TCOL[TCOL.length - 1][1]; }
+// Platzhalter beim ersten Laden: gleiche Zeilen wie das fertige Wetter (jetzt + so viele Tage, wie es zeigen wird), damit nichts springt
+function wxSkel(a, b) { const t0 = today(), end = iso(new Date(D(t0).getTime() + 15 * 864e5)), over = a && b < t0, s0 = a > t0 ? a : t0, e0 = b < end ? b : end;
+  const n = over ? 0 : !a || s0 > e0 ? 7 : Math.round((D(e0) - D(s0)) / 864e5) + 1, late = a && !over && a > end, z = 'margin:0';   // late: Hinweis „für die Reisetage ab …“ hat zwei Zeilen
+  const row = `<div class="wxr"><span class="skl" style="${z};width:44px"></span><span class="skd" style="width:24px;height:24px;justify-self:center"></span><span class="skl" style="${z}"></span><span class="skl" style="${z};height:6px"></span><span class="skl" style="${z}"></span></div>`;
+  return `<div class="shim" aria-label="Wetter lädt"><div class="wxn"${n ? '' : ' style="border-bottom:0"'}><span class="skd" style="width:46px;height:46px"></span><b class="skl" style="${z};width:64px;height:44px"></b><div class="gr"><span class="skl" style="${z};width:60%"></span><span class="skl" style="width:40%;margin-top:8px"></span></div></div>${row.repeat(n)}${n ? '<p class="wxh"><span class="skl" style="' + z + ';width:' + (late ? 90 : 40) + '%;height:13px"></span>' + (late ? '<span class="skl" style="width:45%;height:13px;margin-top:5px"></span>' : '') + '</p>' : ''}</div>`; }
 function wxHTML(s, multi) { const w = wxFor(s), a = s.from || T.info.from || '', b = s.to || (s.from ? s.from : T.info.to) || a;
   let h = `<p class="sec">${esc(s.name)}${s.from ? ' · ' + esc(shortRange(s.from, s.to)) : ''}</p><div class="card wxc"><div class="c">`;
-  if (w.st !== 'ok') return h + (w.st === 'err' ? '<p class="muted" style="padding-bottom:14px">Wetter gerade nicht erreichbar. Neuer Versuch gleich.</p>' : '<div class="shim" aria-label="Wetter lädt" style="padding-bottom:12px"><span class="skl t" style="width:40%;height:44px"></span><span class="skl" style="margin-top:16px"></span><span class="skl" style="margin-top:22px"></span><span class="skl" style="margin-top:22px"></span></div>') + '</div></div>';
+  if (w.st !== 'ok') return h + (w.st === 'err' ? '<p class="muted" style="padding-bottom:14px">Wetter gerade nicht erreichbar. Neuer Versuch gleich.</p>' : wxSkel(a, b)) + '</div></div>';
   const last = w.days.length ? w.days[w.days.length - 1].d : '', ours = a ? w.days.filter(d => d.d >= a && d.d <= b && d.d >= today()) : [], over = a && b < today();
   const show = ours.length ? ours : over ? [] : w.days.slice(0, 7), td = w.days.find(d => d.d === today());
   if (w.cur) h += `<div class="wxn">${wxIcon(w.cur.c)}<b>${w.cur.t}°</b><div class="gr"><span>${esc(WCODE(w.cur.c)[0])}</span>${td ? `H: ${td.hi}° · T: ${td.lo}°` : 'jetzt'}</div></div>`;
@@ -1481,6 +1490,8 @@ function listHTML(food) { const by = sigBy(), st = stops();
 // Platzhalter beim Öffnen einer Reise: Name, Zeitraum und Stimmung kennt dieses Gerät schon (Liste der Reisen), der Rest erscheint als Form
 function tripSkel() { const l = T && LS.one(T.id), card = n => `<div class="skc shim"><span class="skl t"></span><span class="skl" style="width:46%"></span>${n ? '<span class="skl" style="width:88%;margin-top:14px"></span>' : ''}<div class="skr"><span class="skd"></span><span class="skd" style="margin-left:-17px"></span><span class="skl" style="width:70px"></span><span class="skp"></span></div></div>`;
   // Kopf wie headHTML (gleiche Zeilen, gleiche Höhen), damit beim Laden nichts verrutscht: nur der Inhalt kommt dazu
+  if (view.n !== 'trip' && l && l.name) { const nm = esc(l.name), H = { people: ['Mitreisende', nm], profile: ['Mein Profil', `Gilt nur für „${nm}“`], info: ['Wetter', nm + ' · ' + esc(range(l.from, l.to))], sum: [l.to && today() > l.to ? 'Was hat die Reise gekostet?' : 'Was kostet die Reise?', nm], edit: ['Reise bearbeiten', nm], mood: ['Stimmung', `Farbe und Symbol für alle bei „${nm}“`] }[view.n] || [nm, ''];
+    return `<div class="hd"><h1>${H[0]}</h1><p class="sub">${H[1]}</p></div>${slowHTML(T)}<div class="list">${card(1)}${card(0)}</div>`; }   // Unterseite direkt geladen: Kopf der Unterseite, kein Reise-Verlauf
   if (LAY !== 'A' && l && l.name) { const pp = Array.isArray(l.pp) ? l.pp.filter(x => Array.isArray(x)) : [], dest = Array.isArray(l.dest) ? l.dest.filter(x => typeof x === 'string') : [], over = l.to && today() > l.to;
     const sub = [countdown({ from: l.from, to: DAY_OK(l.to) ? l.to : l.from }), rangeK(l.from, l.to)].filter(Boolean).join(' · ');
     const av = pp.length ? `<span class="av">${pp.slice(0, 5).map(p => `<i style="background:${esc(p[0])}">${esc(String(p[1] || '').slice(0, 1))}</i>`).join('')}</span>` : '';
