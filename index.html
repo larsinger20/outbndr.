@@ -153,7 +153,7 @@ a.txl::after{content:'';position:absolute;inset:-8px -4px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:10px 20px;border-radius:999px;font-size:17px;font-weight:600;background:var(--acb);color:#fff;text-align:center}
 .btn.g{background:var(--btn);color:var(--ac)}
 .btn.s{min-height:44px;font-size:15px}
-.btn[disabled]{opacity:.45;cursor:default}
+.btn[disabled]{cursor:default}
 .btns{display:grid;gap:10px;margin-top:18px}
 .btns.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.btns.two .btn{padding-left:8px;padding-right:8px;white-space:nowrap}
 @media (max-width:350px){.btns.two .btn{font-size:16px}}
@@ -186,11 +186,11 @@ select.fi{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xml
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.f2>div{min-width:0}
 @media (max-width:350px){.f2 .fi[type=date],.f2 .fi[type=time]{padding-left:10px;padding-right:32px;background-position:right 9px center;font-size:16px}}
 .f2>*{min-width:0}
-.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
-.col{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;justify-self:center}
-.col i{width:32px;height:32px;border-radius:50%;display:block;background:var(--c)}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px}
+.col{position:relative;width:100%;max-width:44px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;justify-self:center}.col::after{content:'';position:absolute;inset:-3px}
+.col i{width:min(32px,86%);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--c);font:600 13px/1 var(--rnd);font-style:normal}
 .col.on i{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--c)}
-.col[disabled]{opacity:.22;cursor:default}
+.col[disabled]{cursor:default}.col.tk i{background:none;box-shadow:inset 0 0 0 2px var(--c);color:var(--tx)}
 /* Auswahl Kochen | Restaurant: gewählt = gefüllt */
 .ch{display:flex;gap:8px;flex-wrap:wrap}
 .ch button{padding:8px 16px;min-height:44px;border-radius:999px;background:var(--btn);color:var(--ac);font-size:15px;font-weight:600}
@@ -494,6 +494,15 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .kst p{margin:4px 0 0;font-size:15px;color:var(--mu)}
 .krow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:.5px solid var(--bd);width:100%;text-align:left}
 .krow:last-child{border-bottom:0}
+.krow:has(>.dots.kd)>.amt{align-self:flex-start;line-height:22px}   /* Betrag auf Höhe des Titels, wie das ⋯ daneben */
+.bl .amt.np{font-weight:400;color:var(--mu)}
+/* Zeilen mit Aktionen wie in den iPhone-Einstellungen: ganze Zeile tippbar, beim Drücken grau hinterlegt, kein Lichtschein */
+.rows.arows{padding:0;overflow:hidden}
+.arow{margin:0;padding:0 18px;min-height:52px;border-bottom:0;justify-content:space-between;color:var(--tx);transition:none}
+.arow+.arow{background-image:linear-gradient(var(--bd),var(--bd));background-size:calc(100% - 18px) .5px;background-position:18px 0;background-repeat:no-repeat}
+.arow.ac{color:var(--ac)}.arow.r{color:var(--red)}
+.arow>.gl{display:none}.arow.lq.pr{transform:none;background-color:var(--fill)}
+
 .krow .gr{flex:1;min-width:0}
 .krow .gr b{display:block;font-weight:400;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .krow small{display:block;font-size:13px;color:var(--mu);margin-top:1px}
@@ -520,6 +529,7 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 /* Mein Plan */
 .pnext{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;margin-bottom:22px;border-radius:22px;background:var(--card);text-align:left}
 .pnext .gr{flex:1;min-width:0}
+.pnext .ebr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 0}.pnext .ebr .ppill{padding:4px 10px}
 .pnext .eb{display:block;font-size:13px;font-weight:600;color:var(--ac)}
 .pnext b{display:block;font:600 20px/1.2 var(--rnd);margin-top:3px}
 .pnext small{display:block;font-size:15px;color:var(--mu);margin-top:3px}
@@ -561,7 +571,7 @@ main.wash .zsel{background:var(--card)}
 .zsel svg{width:11px;height:7px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .addrow{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:14px}
 .addrow .add{margin:0}
-main.wash :is(.add,[data-a=badd],[data-a=cadd]){background:rgba(0,0,0,.22);color:#fff;-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.14)}   /* in Ruhe dunkel getönt wie die Wetter-Zeile; weiß getönt sah auf dem iPhone aus wie gerade angetippt (Video Lars 12.12.2026) */
+main.wash :is(.add,[data-a=badd],[data-a=cadd],.addrow .mapb),main.wash .btns .btn.g[data-a=cpay]{background:rgba(0,0,0,.22);color:#fff;-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.14)}   /* in Ruhe dunkel getönt wie die Wetter-Zeile; weiß getönt sah auf dem iPhone aus wie gerade angetippt (Video Lars 12.12.2026) */
 .mapb{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 18px;border-radius:999px;background:var(--btn);color:var(--ac);font-size:17px;font-weight:600}
 main.wash .mapb{background:var(--card)}
 .mapb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -604,7 +614,8 @@ main.wash .mapb{background:var(--card)}
 .rows.form{padding:4px 18px}
 .chv{width:9px;height:15px;fill:none;stroke:var(--mu);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.6}
 main.wash .btn.g{background:var(--card)}
-main.wash :is(.form,.card,.rows,.dlg) .btn.g{background:var(--btn)}   /* in Formularen und Kacheln wieder grau getönt (sonst weiß auf weiß, ohne Kontur) */
+main.wash :is(.form,.card,.rows,.dlg) .btn.g{background:var(--btn)}
+.btn[disabled],.btn.g[disabled],main.wash .btn[disabled]{background:var(--fill);color:color-mix(in srgb,var(--tx) 28%,transparent);opacity:1}   /* nicht verfügbar: grau wie bei Apple (gedämpft orange sah aus wie tippbar) */   /* in Formularen und Kacheln wieder grau getönt (sonst weiß auf weiß, ohne Kontur) */
 .krow .gr b{white-space:normal;overflow:visible}
 .txb svg{width:11px;height:7px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:4px;vertical-align:1px;transition:rotate .3s}
 .txb[aria-expanded=true] svg{rotate:180deg}
@@ -934,7 +945,7 @@ let pasteOpen = false, pasteVal = '', pasteErr = '';
 const cmOpen = new Set(), cmDraft = {}, shopOpen = new Set(), shopDraft = {}, sugOpen = new Set(), kOpen = new Set();
 const dOpen = { act: false, food: false }; let archOpen = false;
 // Glas-Hauptknöpfe oben: beim Reiterwechsel blendet nur ihre Schrift ein, nicht der Knopf (Safari zeigt Glas unter Einblendung nicht: Knopf fehlte, war grau, sprang dann auf Glas; Video Lars 12.12.2026)
-const TOPB = ':is(.add,[data-a=badd],[data-a=cadd])';
+const TOPB = ':is(.add,[data-a=badd],[data-a=cadd],[data-a=cpay],.mapb)';
 let pending = false, flash = null, shownNew = new Set(), flipNext = false, flipKeyLast = '', tabSw = false;
 const PS = {};         // Ortssuche je Feld: { res, q }
 // Offene Formulare einer Reise bleiben beim Verlassen erhalten (auch bei Safaris Zurück-Geste) und sind beim nächsten Öffnen wieder da
@@ -1318,7 +1329,9 @@ function homeHTML() { const l = LS.get();
   return h; }
 
 const stepsHTML = n => '<div class="steps">' + WSTEPS.slice(0, -1).map((x, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('') + '</div>';
-function colsHTML(people, cur, mine) { return '<div class="cols">' + PALETTE.map(c => `<button class="col${c === cur ? ' on' : ''}" type="button" data-col="${c}" style="--c:${c}" aria-label="Farbe"${colTaken(people, c, mine) ? ' disabled' : ''}><i></i></button>`).join('') + '</div>' + (PALETTE.some(c => colTaken(people, c, mine)) ? '<p class="hint" style="margin-top:6px">Blasse Farben sind schon vergeben.</p>' : ''); }
+// Vergebene Farben: hohler Ring mit dem Anfangsbuchstaben der Person, die sie hat (blass war oft kaum zu erkennen, Lars 12.12.2026); 7 je Zeile, damit 13 Farben 7 + 6 ergeben
+function colsHTML(people, cur, mine) { const own = c => colTaken(people, c, mine) ? Object.entries(people).find(([id, p]) => p.col === c && id !== mine)[1] : null, any = PALETTE.some(own);
+  return '<div class="cols">' + PALETTE.map(c => { const o = own(c); return `<button class="col${c === cur ? ' on' : ''}${o ? ' tk' : ''}" type="button" data-col="${c}" style="--c:${c}" aria-label="${o ? 'Farbe von ' + esc(o.name || '?') : 'Farbe'}"${o ? ' disabled' : ''}><i>${o ? ini(o) : ''}</i></button>`; }).join('') + '</div>' + (any ? '<p class="hint" style="margin-top:6px">Farben mit Buchstaben haben schon andere.</p>' : ''); }
 function whoHTML(o, people, pre) { return `<label class="fl" for="${pre}n">Wie heißt du?</label><input class="fi" id="${pre}n" data-k="${pre}n" data-f="${pre === 'w' ? 'me' : 'name'}" maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="z. B. Anna" value="${esc(pre === 'w' ? o.me : o.name)}">
     <label class="fl" for="${pre}p">Deine PIN (4 bis 8 Ziffern)</label><input class="fi pin" id="${pre}p" data-k="${pre}p" data-f="pin" type="text" inputmode="numeric" spellcheck="false" autocorrect="off" autocapitalize="off" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Nur für diese Reise" value="${esc(o.pin)}">
     <span class="fl">Deine Farbe</span>${colsHTML(people, o.col)}`; }
@@ -1715,7 +1728,7 @@ function planHTML() { const by = sigBy(), days = tripDays(T.info), mineAct = a =
       + l.map(e => erow(e, k)).join('') + '</div></div></div>'; };
   const nx = over ? null : keys.filter(k => k && k >= td && !isNaN(D(k))).flatMap(k => ord(groups[k].slice())).find(e => (e.b && !e.stay) || (e.a && !e.a.done));
   let h = seg;
-  if (nx) { const a = nx.a, b = nx.b; h += `<button class="pnext" type="button" ${b ? `data-a="gobook" data-bid="${esc(b.id)}"` : `data-a="goto" data-aid="${esc(a.id)}"`}><span class="gr"><span class="eb">Als Nächstes</span><b>${esc(nx.t)}</b><small>${esc(b ? [fmt(D(nx.day), { weekday: 'long' }), bsub(b)].filter(Boolean).join(' · ') : [fmt(D(a.day), { weekday: 'long' }), a.time, kind(a), a.place && a.place.name].filter(Boolean).join(' · '))}</small></span><span class="ppill">${rel(nx.day)}</span></button>`; }
+  if (nx) { const a = nx.a, b = nx.b; h += `<button class="pnext" type="button" ${b ? `data-a="gobook" data-bid="${esc(b.id)}"` : `data-a="goto" data-aid="${esc(a.id)}"`}><span class="gr"><span class="ebr"><span class="eb">Als Nächstes</span><span class="ppill">${rel(nx.day)}</span></span><b>${esc(nx.t)}</b><small>${esc(b ? [fmt(D(nx.day), { weekday: 'long' }), bsub(b)].filter(Boolean).join(' · ') : [fmt(D(a.day), { weekday: 'long' }), a.time, kind(a), a.place && a.place.name].filter(Boolean).join(' · '))}</small></span></button>`; }
   const pastK = over ? [] : keys.filter(k => k && k < td), n = pastK.reduce((x, k) => x + groups[k].length, 0);
   if (pastK.length) h += `<button class="fold${planPast ? ' open' : ''}" type="button" data-a="pfold" aria-expanded="${planPast}" style="margin:0 0 18px"><span>Schon vorbei<small>${n}</small></span>${CHEV}</button>` + (planPast ? `<div class="ppast"><div class="ptl">${pastK.map(dayB).join('')}</div></div>` : '');
   h += '<div class="ptl">' + keys.filter(k => !pastK.includes(k)).map(dayB).join('') + '</div>';
@@ -1753,7 +1766,7 @@ function legForm(x) { const ppl = Object.entries(T.people);
     <div class="f2"><div><label class="fl" for="eld">Datum</label><input class="fi" id="eld" type="date" data-o="ed2" data-f="date" data-k="eld" value="${esc(x.date || '')}"></div><div><label class="fl" for="elh">Uhrzeit</label><input class="fi" id="elh" type="time" data-o="ed2" data-f="time" data-k="elh" value="${esc(x.time || '')}"></div></div>
     <label class="fl" for="eln">Notiz (Flugnummer, Treffpunkt …)</label><input class="fi" id="eln" data-o="ed2" data-f="note" data-k="eln" maxlength="300" value="${esc(x.note || '')}">
     <span class="fl">Wer fährt mit?</span><div class="ch pp">${ppl.map(([id, p]) => `<button type="button" data-lwho="${esc(id)}" class="${(x.who || []).includes(id) ? 'on' : ''}" aria-pressed="${(x.who || []).includes(id)}"><i style="background:${esc(p.col)}">${ini(p)}</i>${esc(p.name)}</button>`).join('')}</div>${dErr()}${dBtns()}</div>`; }
-function editHTML() { if (!isAdmin()) return `<div class="hd"><h1>Reise</h1><p class="sub">${esc(T.info.name)}</p></div><div class="btns"><button class="btn dz lq" type="button" data-a="leave">Von diesem Gerät entfernen<span class="gl"></span></button></div><p class="hint c">Nur Admins können die Reise bearbeiten.</p>`;
+function editHTML() { if (!isAdmin()) return `<div class="hd"><h1>Reise</h1><p class="sub">${esc(T.info.name)}</p></div><div class="rows arows"><button class="row arow r lq" type="button" data-a="leave"><span>Von diesem Gerät entfernen</span><span class="gl"></span></button></div><p class="hint c">Nur Admins können die Reise bearbeiten.</p>`;
   if (!Ed) startEdit(); const e = Ed, st = T.info.stops || [], tr = T.info.travel || [], ed = (k, id) => e.kind === k && e.open === id;
   let h = `<div class="hd"><h1>Reise bearbeiten</h1><p class="sub">Was du speicherst, sehen alle sofort.</p></div>`;
   h += `<p class="sec">Name und Zeitraum</p><div class="form"><label class="fl" for="en">Wie heißt die Reise?</label><input class="fi" id="en" autocomplete="off" data-k="en" data-o="ed" data-f="name" maxlength="60" value="${esc(e.name)}"><div class="f2"><div><label class="fl" for="ef">Von</label><input class="fi" id="ef" type="date" data-k="ef" data-o="ed" data-f="from" value="${esc(e.from)}"></div><div><label class="fl" for="et">Bis</label><input class="fi" id="et" type="date" data-k="et" data-o="ed" data-f="to" min="${esc(e.from)}" value="${esc(e.to)}"></div></div>${e.err ? `<p class="err">${esc(e.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="ncancel"${ndirty() ? '' : ' disabled'}>Abbrechen</button><button class="btn" type="button" data-a="nsave"${ndirty() ? '' : ' disabled'}>Speichern</button></div></div>`;
@@ -1763,7 +1776,7 @@ function editHTML() { if (!isAdmin()) return `<div class="hd"><h1>Reise</h1><p c
     + (e.kind === 'stop' && e.isNew ? `<div class="form" data-stop="${esc(e.d.id)}"><div class="shh"><h3>${esc(e.d.name)}</h3></div>${stopForm(e.d)}</div>` : st.length < MAXSTOPS ? `<div class="form">${placeHTML('estop', e.q || '', st.length ? 'Weiteres Ziel suchen' : 'Ziel suchen, z. B. Split')}</div>` : `<p class="hint">Mehr als ${MAXSTOPS} Ziele gehen nicht.</p>`);
   h += `<p class="hint">Aus den Zielen kommen Wetter und Karte. Unterkünfte, Flüge und Transfers stehen unter „Buchungen“.</p><button class="txb" type="button" data-a="tobook2" style="margin:0 4px">Zu den Buchungen${CHR}</button>`;
   h += `<p class="sec">Bereiche</p>${areasHTML(areas())}<p class="hint">Schalter wirken sofort für alle.</p>`;
-  h += `<p class="sec">Mehr</p><div class="btns" style="margin-top:0"><button class="btn g lq" type="button" data-a="mood">Stimmung und Symbol<span class="gl"></span></button><button class="btn g lq" type="button" data-a="renew">Neuen Einladungs-Link erstellen<span class="gl"></span></button><button class="btn dz lq" type="button" data-a="leave">Von diesem Gerät entfernen<span class="gl"></span></button><button class="btn dz lq" type="button" data-a="tdel">Reise für alle löschen<span class="gl"></span></button></div>`;
+  h += `<p class="sec">Mehr</p><div class="rows arows"><button class="row arow lq" type="button" data-a="mood"><span>Stimmung und Symbol</span>${CHR}<span class="gl"></span></button><button class="row arow ac lq" type="button" data-a="renew"><span>Neuen Einladungs-Link erstellen</span><span class="gl"></span></button></div><div class="rows arows" style="margin-top:22px"><button class="row arow r lq" type="button" data-a="leave"><span>Von diesem Gerät entfernen</span><span class="gl"></span></button><button class="row arow r lq" type="button" data-a="tdel"><span>Reise für alle löschen</span><span class="gl"></span></button></div>`;
   return h; }
 
 
@@ -2212,10 +2225,11 @@ function sumCard() { const S = tripSum(); if (!S.total) return '';
 function sumPageHTML() { const S = tripSum(), cost = areas().cost;
   let h = `<div class="hd"><h1>${tripOver() ? 'Was hat die Reise gekostet?' : 'Was kostet die Reise?'}</h1><p class="sub">${esc(T.info.name)}</p></div>`;
   if (!S.list.length && !S.costs.length) return h + `<div class="card"><div class="empty"><b>Noch nichts eingetragen</b>Hier steht, was die Reise kostet, sobald es Buchungen${cost ? ' oder Ausgaben' : ''} gibt.</div></div>`;
-  const line = (ic, t, amt, sub, cls = '') => `<div class="krow${cls}"><span class="bic${cls.includes('o') ? ' o' : ''}">${ic}</span><span class="gr"><span class="bl"><b>${t}</b><span class="amt">${eur(amt)}</span></span>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+  const line = (ic, t, amt, sub, cls = '') => `<div class="krow${cls}"><span class="bic${cls.includes('o') ? ' o' : ''}">${ic}</span><span class="gr"><span class="bl"><b>${t}</b>${amt == null ? '<span class="amt np">ohne Preis</span>' : `<span class="amt">${eur(amt)}</span>`}</span>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
   const nb = k => k + (k === 1 ? ' Buchung' : ' Buchungen');
+  // nur Buchungen ohne Preis: „ohne Preis“ statt 0,00 €
   h += `<p class="sec">Gebucht</p><div class="rows">` + (S.cats.length ? S.cats.map(([k, l]) => { const np = l.filter(b => !bAmt(b)).length;
-      return line(SV(BKIND[k][2]), BKIND[k][1], S.sum(l), esc(nb(l.length) + (np ? ` · ${np} ohne eigenen Preis` : ''))); }).join('') : `<div class="krow"><span class="gr"><small>Noch keine Buchungen</small></span></div>`) + '</div>';
+      return line(SV(BKIND[k][2]), BKIND[k][1], np === l.length ? null : S.sum(l), esc(nb(l.length) + (np && np < l.length ? ` · ${np} ohne eigenen Preis` : ''))); }).join('') : `<div class="krow"><span class="gr"><small>Noch keine Buchungen</small></span></div>`) + '</div>';
   if (cost) h += `<p class="sec">Unterwegs ausgegeben</p><div class="rows">${line(SV(MP.euro), 'Gemeinsame Ausgaben', S.spent, esc(S.spentL.length + (S.spentL.length === 1 ? ' Ausgabe' : ' Ausgaben') + (S.dup ? ` · ${S.dup} schon bei den Buchungen gezählt` : '')))}</div>`;
   h += `<div class="card sumt"><div class="bl"><b>${tripOver() ? 'Die Reise hat gekostet' : 'Die Reise kostet'}</b><span class="amt">${eur(S.total)}</span></div>${S.n > 1 ? `<div class="bl"><span>÷ ${S.n} Mitreisende</span><span class="amt">${eur(Math.round(S.total / S.n))}</span></div><div class="bl"><span>Dein Anteil</span><span class="amt">${eur(S.mine)}</span></div>` : ''}</div>`;
   if (S.n > 1) h += `<p class="hint">Buchungen werden gleich auf alle geteilt. Ausgaben zählen so, wie sie in „Ausgaben“ eingetragen sind, darum kann dein Anteil vom Schnitt abweichen.</p>`;
