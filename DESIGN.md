@@ -84,7 +84,7 @@ Stand: 10.11.2026. **Vorlage mit allen Mustern zum Abschauen: `vorlagen/glas-pro
 - Apples Leitlinie dazu (Richtlinie „Color“ und WWDC 2025/2026): Farbe gehört in den Inhalt, nicht in die Leisten; Glas bleibt neutral und nimmt die Farbe darunter auf; Akzent sparsam und mit Bedeutung.
 
 - **Umschalter** (Reise-Info, Essen): Kapsel mit gleitender Perle (`.seg2`/`.ind2`, Position per `translate`, Feder-Kurve), wie der abgenommene Umschalter der Vorlage. Auf der Karte als Glas (`.mseg`), weil sie über dem Inhalt schwebt.
-- **Schalter** (Bereiche): iOS-Schalter 51×31, an = Systemgrün.
+- **Schalter** (Bereiche, Buchung gebucht/bezahlt): wie iOS 27 (Einstellungen, Bildschirmfoto Lars 11.12.2026): Bahn 62×28, Knopf weiße Kapsel 38×24 mit 2 Abstand, an = Systemgrün, aus = Grau (hell .16, dunkel .4). Beim Drücken (nur Touch) wird der Knopf größer (1,28 × 1,42) und zu klarem Glas, beim Loslassen gleitet er federnd.
 - **Karte**: Vollbild, wächst per `transform: scale` aus dem Karte-Knopf, Inhalt weicht auf 94 % zurück; nur transform/opacity. Schließen-Knopf schwebt oben links als Glas. **Filter unten in der Reiter-Leiste selbst** (Lars 17.11.2026, Daumennähe wie Apple seit iOS 26): dieselbe Leiste mit Pille und Lupe, Einträge Alle · Aktivitäten · Essen · Meine mit gefüllten Symbolen. Googles Logo und Hinweise stehen über der Leiste.
 - Knöpfe, die auf dem Verlauf im Kopf liegen, haben den Kachel-Grund (sonst zu blass).
 

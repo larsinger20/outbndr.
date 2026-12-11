@@ -366,8 +366,8 @@ main.rcl.mst{animation:none}
 
 /* ===== Etappe 2/3: Reise-Info, Ortssuche, Einkaufsliste, Kosten, Mein Plan, Karte ===== */
 [style*="background:#ea580c"]{background:#cc4a08!important}   /* Orange der Personenfarben etwas dunkler: weißer Buchstabe war sonst zu schwach (3,6) */
-:root{--grn:#1e7b35;--red:#cc0014;--sw:#34c759;--org:#b85c00}
-@media (prefers-color-scheme:dark){:root{--grn:#30d158;--red:#ff6961;--sw:#30d158;--org:#ff9f0a}}
+:root{--grn:#1e7b35;--red:#cc0014;--sw:#34c759;--swoff:rgba(120,120,128,.16);--org:#b85c00}
+@media (prefers-color-scheme:dark){:root{--grn:#30d158;--red:#ff6961;--sw:#30d158;--swoff:rgba(120,120,128,.4);--org:#ff9f0a}}
 .c2{padding:16px 18px}
 .sec{font-size:13px;color:var(--mu);margin:22px 4px 8px}
 .sec:first-child{margin-top:0}
@@ -434,9 +434,11 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .swr:last-child{border-bottom:0}
 .swr .gr{flex:1;min-width:0}
 .swr small{display:block;font-size:13px;color:var(--mu);margin-top:1px}
-.sw{position:relative;width:51px;height:31px;border-radius:999px;background:var(--fill);flex:none;transition:background .25s}
-.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:translate .3s var(--spr,cubic-bezier(.3,1.3,.5,1))}
+/* Schalter wie iOS 27 (Bildschirmfoto Lars 11.12.2026, Einstellungen): breite Bahn 62×28, Knopf als Kapsel 38×24; beim Drücken wird der Knopf größer und zu klarem Glas */
+.sw{position:relative;width:62px;height:28px;border-radius:999px;background:var(--swoff);flex:none;transition:background .25s}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:38px;height:24px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 2px 7px rgba(0,0,0,.14);transition:translate .34s var(--spr,cubic-bezier(.3,1.3,.5,1)),scale .22s cubic-bezier(.2,.9,.3,1.2),background-color .18s,box-shadow .18s}
 .sw.on{background:var(--sw)}.sw.on::after{translate:20px 0}
+@media (hover:none){.swr:not(:disabled):active .sw::after{scale:1.28 1.42;background:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(1.5px) saturate(1.8);backdrop-filter:blur(1.5px) saturate(1.8);box-shadow:inset 0 0 0 .6px rgba(255,255,255,.75),inset 0 1px 2px rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.16)}}
 /* Auswahlchips (Personen, Filter) */
 .ch.pp button{display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 6px}
 .ch.pp button i{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:600;color:#fff}
