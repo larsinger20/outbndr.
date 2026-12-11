@@ -1021,7 +1021,7 @@ const SUB = { leute: 'people', profil: 'profile', stimmung: 'mood', reise: 'edit
 // Tiefe einer Adresse: Start 0, Reise/Assistent/Beitritt 1, Unterseite einer Reise 2. Tiefer = hinein schieben, flacher = hinaus.
 const depth = h => { const p = (h || '').replace(/^#\/?/, '').split('/').filter(Boolean); return !p.length ? 0 : p[0] === 'r' && p[2] ? 2 : 1; };
 try { history.scrollRestoration = 'manual'; } catch (e) {}   // Scroll-Stelle setzt route selbst (scrollMem); Safari wartete nach der Zurück-Geste sonst mit dem Foto und sprang dann an eine falsche Stelle
-let lastHash = null, navBusy = false, stack = [], keepY = null; const scrollMem = {};   // stack: besuchte Seiten, Zurück führt zur vorigen
+let quietNav = false, lastHash = null, navBusy = false, stack = [], keepY = null; const scrollMem = {};   // stack: besuchte Seiten, Zurück führt zur vorigen
 function navTo(dir, fn) { const R = document.documentElement;
   if (!dir || dir === 'tab' || calm() || !document.startViewTransition || document.hidden) { fn(); return; }   // Reiter wechseln in iOS ohne Bewegung
   R.dataset.nav = dir; navBusy = true; const vt = document.startViewTransition(() => { fn(); });
@@ -1036,6 +1036,7 @@ function route() { noGlow(); const h = location.hash, d0 = lastHash == null ? nu
   else if (ownRep) { dir = 'tab'; stack[stack.length - 1] = h; }
   else { dir = 'push'; stack.push(h); }   // neuer Eintrag im Verlauf (z. B. Link geöffnet): Verlauf und stack bleiben gleich
   if (lastHash != null) scrollMem[lastHash] = scrollY;
+  quietNav = dir === '' && d0 != null && h !== lastHash;   // Safari-Wischgeste zurück: Safari hat die Seite schon gezeigt, nicht noch einmal einblenden
   ownBack = false; ownRep = false; lastHash = h; navTo(dir, routeNow); }
 function routeNow() {
   const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -1279,7 +1280,8 @@ function draw(force) {
   $('back').hidden = !back; $('more').hidden = !more; if ($('tbar').hidden === inTrip) { $('tbar').hidden = !inTrip; if (inTrip && !pw) drawBar(); }   // erst sichtbar lässt sich die Pille messen
   const lc = LAY === 'C' && inTrip; $('fab').hidden = !lc; $('mapt').hidden = !(lc && areas().map); if (document.documentElement.classList.contains('lc') !== lc) { document.documentElement.classList.toggle('lc', lc); geo(); }
   if (tabSw) { tabSw = false; if (!calm()) for (const n of A.children) { if (n.classList.contains('hd')) { const i = n.querySelector('.hinfo'); if (i && !hadInfo) i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); } else if (n.matches(TOPB) || n.querySelector(':scope > ' + TOPB)) { for (const b of n.matches(TOPB) ? [n] : n.children) (b.matches(TOPB) ? [...b.children].filter(x => !x.classList.contains('gl')) : [b]).forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' })); } else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); } }   // Reiterwechsel: Kopf (Titel, Verlauf) bleibt stehen, nur der Inhalt blendet ein
-  else if (fresh && !calm() && !navBusy) fadeAnim(A, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.32,.72,0,1)' }, true);
+  else if (fresh && !calm() && !navBusy && !quietNav) fadeAnim(A, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.32,.72,0,1)' }, true);
+  quietNav = false;
   A.querySelectorAll('textarea[data-cmi]').forEach(t => { if (t.value) growCm(t); });
   topTitle(); document.documentElement.classList.toggle('fo', !!(view.n === 'trip' && (F || Cf || Rv || Bf)));   // Formular offen: Reiter-Leiste weg (verdeckt sonst die Knöpfe)
   if (fk) { const el = A.querySelector(`[data-k="${CSS.escape(fk)}"]`); if (el) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
@@ -1965,7 +1967,7 @@ $('back').addEventListener('click', () => { if (view.n === 'new' && Wz.step > 0 
 const glassy = e => { for (const ps of [null, '::before', '::after']) { const s = getComputedStyle(e, ps); if ((s.backdropFilter || s.webkitBackdropFilter || 'none') !== 'none') return true; } return false; };
 function fadeAnim(el, frames, opts, split) { const g = [...el.querySelectorAll('*')].filter(glassy); if (!g.length && !split) return el.animate(frames, opts);   // split: immer aufteilen (Inhalt, der während der Einblendung neu gezeichnet wird, kann Glas bekommen)
   const op = frames.map(f => { const o = {}; if ('opacity' in f) o.opacity = f.opacity; if ('offset' in f) o.offset = f.offset; return o; }), rest = frames.map(f => { const o = { ...f }; delete o.opacity; return o; });
-  const walk = n => { if (g.includes(n) || !g.some(x => n.contains(x))) n.animate(op, opts); else for (const c of n.children) walk(c); };
+  const walk = n => { if (g.includes(n) || !g.some(x => n.contains(x))) { const k = +getComputedStyle(n).opacity; n.animate(k < 1 ? op.map(f => 'opacity' in f ? { ...f, opacity: f.opacity * k } : f) : op, opts); } else for (const c of n.children) walk(c); };   // eigene Deckkraft (z. B. blasses Symbol) bleibt: sonst leuchtet es beim Einblenden voll auf
   for (const c of el.children) walk(c); return el.animate(rest, opts); }
 const MO = { dur: h => Math.min(460, 300 + h * .2), on: 'cubic-bezier(.32,.72,0,1)', off: 'cubic-bezier(.32,.72,0,1)' };   // eine Kurve wie iOS (weich auslaufend), zu etwas schneller
 let slides = 0;
