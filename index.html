@@ -432,6 +432,8 @@ main.wash .seg2{background:color-mix(in srgb,var(--card) 60%,transparent)}
 /* Schalter wie iOS */
 .swr{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:.5px solid var(--bd);width:100%;text-align:left;transition:opacity .25s}.swr:disabled{opacity:.4}
 .swr:last-child{border-bottom:0}
+/* Schalter innerhalb eines Formulars: als Gruppe in Feldfarbe, bündig mit den Feldern (vorher doppelt eingerückt, Bildschirmfoto Lars 11.12.2026) */
+.swg{background:var(--fill);border-radius:14px;padding:0 14px;margin-top:14px}.swg .swr{min-height:52px}
 .swr .gr{flex:1;min-width:0}
 .swr small{display:block;font-size:13px;color:var(--mu);margin-top:1px}
 /* Schalter wie iOS 27 (Bildschirmfoto Lars 11.12.2026, Einstellungen): breite Bahn 62×28, Knopf als Kapsel 38×24; beim Drücken wird der Knopf größer und zu klarem Glas */
@@ -2117,7 +2119,7 @@ function bookForm() { const f = Bf, k = f.kind, hotel = k === 'hotel', ride = k 
       : `${inp('bd1', 'd1', 'Datum', 'type="date"')}${ride ? `<div class="f2">${inp('bt1', 't1', k === 'flug' ? 'Abflug um' : 'Abfahrt um', 'type="time"')}${inp('bt2', 't2', 'Ankunft um', 'type="time"')}</div><div class="f2">${inp('bfr', 'from', 'Von', 'maxlength="60" placeholder="z. B. NUE"')}${inp('bto', 'to', 'Nach', 'maxlength="60" placeholder="z. B. IST"')}</div>` : inp('bfr', 'from', 'Ort', 'maxlength="60"')}`}
     <label class="fl" for="ba">Preis in Euro</label><input class="fi" id="ba" data-k="ba" data-o="bf" data-f="amt" inputmode="decimal" placeholder="z. B. 812,30" value="${esc(f.amt)}">
     <p class="hint">Leer lassen, wenn der Preis schon bei einer anderen Buchung steht, z. B. beim Hinflug für alle Flüge.</p>
-    <div class="rows form" style="margin-top:12px">${[['ok', 'Gebucht'], ['paid', 'Bezahlt']].map(([x, t]) => `<button class="swr" type="button" data-bsw="${x}" role="switch" aria-checked="${!!f[x]}"><span class="gr">${t}</span><span class="sw${f[x] ? ' on' : ''}"></span></button>`).join('')}</div>
+    <div class="swg">${[['ok', 'Gebucht'], ['paid', 'Bezahlt']].map(([x, t]) => `<button class="swr" type="button" data-bsw="${x}" role="switch" aria-checked="${!!f[x]}"><span class="gr">${t}</span><span class="sw${f[x] ? ' on' : ''}"></span></button>`).join('')}</div>
     ${inp('bn', 'note', 'Notiz', 'maxlength="300" autocapitalize="sentences" placeholder="z. B. Wird am 24.6. eingezogen"')}
     ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="bx">Abbrechen</button><button class="btn" type="button" data-a="bsave">Speichern</button></div>
     ${f.id && areas().cost ? (() => { const x = T.books.find(y => y.id === f.id), c = x && bCost(x); return c ? `<p class="hint">In Ausgaben eingetragen: ${esc(nm(c.by))} hat ${eur(c.amt)} bezahlt.</p><button class="txb" type="button" data-a="bseec" data-cid="${esc(c.id)}" style="margin:0 4px">In Ausgaben ansehen${CHR}</button>` : parseAmt(f.amt) > 0 ? `<button class="txb" type="button" data-a="bcost" style="margin:8px 4px 0">${SY.plus.replace('<svg', '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;vertical-align:-2px;margin-right:6px"')}Als Ausgabe eintragen</button><p class="hint" style="margin-top:2px">Wenn jemand das für alle bezahlt hat: Dann rechnet „Ausgaben“ aus, wer wem wie viel schuldet.</p>` : ''; })() : ''}
