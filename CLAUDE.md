@@ -95,6 +95,7 @@ Gemeinsame Reiseplanung für Gruppen (Repository `larsinger20/outbndr.`, früher
 - Node, Java und Playwright sind in Cloud-Sitzungen da. **Regeln und Abläufe gegen den Firebase-Emulator testen** (`npm i firebase-tools firebase@10.12.2` im Scratchpad, `firebase emulators:start --only firestore,auth --project demo-outbnd`): Testkopie ersetzt den Block `FIREBASE-ANFANG … FIREBASE-ENDE` durch Emulator-Anbindung. Mehrere Geräte = mehrere Browser-Kontexte. Regeln zusätzlich direkt angreifen (Fremder, Nicht-Admin, falsche PIN).
 - Zum Zeigen: Probier-Seite als Artifact, derselbe Block durch Beispieldaten im Speicher ersetzt (dort `location.hash`/`localStorage`/Teilen ersetzen, im Artifact gesperrt).
 - 375 und 320 px, hell und dunkel, ohne seitliches Scrollen, ohne Konsolenfehler.
+- **Abstände messen, nicht nur ansehen** (Lars 11.12.2026: falsche Abstände über Beschriftungen fielen keinem Test auf, weil nur Überstehendes, Abgeschnittenes, Tippflächen und Kontrast geprüft wurden): nach jeder Änderung an Formularen `sp/run.js` laufen lassen (öffnet alle Formulare, misst über/unter jeder Beschriftung; Soll 12 über, 6 unter, direkt unter Überschrift 14, Spalten nebeneinander gleich). Alt gegen neu vergleichen (`build0.py` baut den alten Stand), jede Abweichung erklären.
 
 ## Design: IMMER zuerst `DESIGN.md` lesen
 Grundlage für jedes Aussehen und jede Bewegung ist Apples aktuelles iOS-Design (iOS 27, Liquid Glass). Die Regeln stehen in `DESIGN.md` und gehen allem anderen vor. Bei neuen iOS-Versionen dort nachpflegen.
