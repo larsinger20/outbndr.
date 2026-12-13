@@ -64,7 +64,7 @@ Stand: 10.11.2026. **Vorlage mit allen Mustern zum Abschauen: `vorlagen/glas-pro
 
 ## 6. Schrift
 - `-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif`. Keine eigenen Buchstabenabstände, keine gesperrten Großbuchstaben.
-- **Titel, Knöpfe und Countdown in Apples runder Schrift** (`ui-rounded`, Variable `--rnd`; Entscheidung Lars 10.11.2026). Fließtext, Infozeilen, Menüs und Reiter bleiben in der Standardschrift. Windows hat keine runde Schrift, dort Segoe UI.
+- **Titel, Knöpfe und Countdown in Apples runder Schrift** (`ui-rounded`, Variable `--rnd`; Entscheidung Lars 10.11.2026). Fließtext, Infozeilen, Menüs und Reiter bleiben in der Standardschrift. Rund sind auch: Reisename auf der Startseite, Überschrift leerer Listen, Temperaturen, oberste Zeile von „Was kostet die Reise?“ (Durchsicht 13.12.2026). Beträge in Listen halbfett (600), große Summen wie Titel fett. Messung aller Schriften: Scratchpad `sp/fonts.js`. Windows hat keine runde Schrift, dort Segoe UI.
 - Nur Apples Größen: 34 fett (Seitentitel) · 28/22/20 (Titel, Kachel-Titel 20 halbfett) · 17 (Text, Listen, Menüs) · 16 · 15 (Infozeile, Namen, Knöpfe halbfett) · 13 (Hinweise) · 12/11 · 10 halbfett (Reiter).
 
 ## 7. Inhalte
