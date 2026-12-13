@@ -524,23 +524,24 @@ main.wash .seg2 button{color:rgba(255,255,255,.88)}main.wash .seg2 button.on{col
 .sumc{display:block;width:100%;text-align:center;margin-bottom:14px;padding:16px 18px 14px;color:inherit;font:inherit}.sumc .sumo{margin:4px 0 0;font-size:15px;color:var(--org);font-weight:600}.sumc .sml{display:flex;justify-content:center;align-items:center;gap:2px;margin-top:10px;padding-top:12px;border-top:.5px solid var(--bd);font-size:15px;font-weight:600;color:var(--ac)}.sumc .sml .chv{width:14px;height:14px}
 .sumt{padding:16px 18px;margin:18px 0 8px}.sumt .bl{padding:6px 0}.sumt .bl:first-child{font-size:20px}.sumt .bl:first-child b{flex:1;font-weight:600}.sumt .bl span:first-child{flex:1;color:var(--mu)}.sumt .bl+.bl{border-top:.5px solid var(--bd)}.sumt .amt{font-weight:600;font-variant-numeric:tabular-nums}
 .rows:empty{display:none}.fin{margin:10px 0}
-/* Buchungen als Tickets wie Bordkarten in Wallet (Lars 13.12.2026, Variante C; Transfer untereinander) */
-.bkl>.fin{margin:0}
-.bkc .bt{display:flex;align-items:center;gap:10px;padding:14px 10px 0 16px}.bkc .bt .bic{width:30px;height:30px;margin:0;align-self:center}.bkc .bt .bic svg{width:17px;height:17px}
+/* Buchungen als Tickets wie Bordkarten in Wallet (Lars 13.12.2026, Variante C kompakt; Transfer untereinander) */
+.list.bkl{gap:10px}.bkl>.fin{margin:0}
+.bkc .bt{display:flex;align-items:center;gap:10px;padding:10px 8px 0 14px}.bkc .bt .bic{width:26px;height:26px;margin:0;align-self:center}.bkc .bt .bic svg{width:15px;height:15px}
 .bkc .bt b{flex:1;min-width:0;font-size:15px;font-weight:600;overflow-wrap:break-word}.bkc .bt>span{flex:none;font-size:15px;color:var(--mu)}.bkc .bt .dots{margin:0}
-.bkc .brt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 16px 14px}
-.bkc .bap b{display:block;font:700 28px/1.05 var(--rnd)}.bkc .bap span{font-size:15px;color:var(--mu);font-variant-numeric:tabular-nums}.bkc .bap.r{text-align:right}
-.bkc .bln{position:relative;height:20px;color:var(--ac)}.bkc .bln::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--bd)}
-.bkc .bln svg{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%) rotate(90deg);background:var(--card);padding:0 3px;box-sizing:content-box;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
-.bkc .bvr{display:grid;grid-template-columns:auto 12px minmax(0,1fr);column-gap:12px;row-gap:16px;align-items:center;padding:12px 16px 16px}
-.bkc .bvr .tm{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mu);min-width:42px}.bkc .bvr.nt{grid-template-columns:12px minmax(0,1fr)}.bkc .bvr.nt .tm{display:none}
-.bkc .bvr .pt{position:relative;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--ac);box-sizing:border-box}.bkc .bvr .pt.e{background:var(--ac)}
-.bkc .bvr .pt.s::after{content:"";position:absolute;left:50%;top:12px;height:calc(100% + 18px);border-left:2px dotted var(--bd);transform:translateX(-50%)}
-.bkc .bvr b,.bkc .bhb b{font:700 22px/1.15 var(--rnd);overflow-wrap:break-word;hyphens:auto}
-.bkc .bhb{padding:10px 16px 14px}.bkc .bhb b{display:block}.bkc .bhb span{display:block;margin-top:2px;font-size:15px;color:var(--mu)}
-.bkc .bhb.sm{padding-top:6px}.bkc .bhb.sm b{font:600 17px/1.3 var(--rnd)}
-.bkc .bft{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:11px 16px 12px;border-top:.5px dashed var(--bd)}
-.bkc .bft .bn{flex:1 1 150px;font-size:15px;color:var(--mu);white-space:pre-wrap;overflow-wrap:break-word}
+.bkc .brt{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:baseline;gap:8px;padding:6px 16px 10px 14px}
+.bkc .brt b{font:700 22px/1.1 var(--rnd)}.bkc .brt .t{font-size:15px;color:var(--mu);font-variant-numeric:tabular-nums}
+.bkc .bln{position:relative;align-self:center;height:18px;color:var(--ac)}.bkc .bln::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--bd)}
+.bkc .bln svg{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%) rotate(90deg);background:var(--card);padding:0 3px;box-sizing:content-box;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.bkc .bvr{display:grid;grid-template-columns:auto 10px minmax(0,1fr);column-gap:10px;row-gap:6px;align-items:center;padding:6px 16px 10px 14px}
+.bkc .bvr .tm{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mu);min-width:42px}.bkc .bvr.nt{grid-template-columns:10px minmax(0,1fr)}.bkc .bvr.nt .tm{display:none}
+.bkc .bvr .pt{position:relative;width:10px;height:10px;border-radius:50%;border:2px solid var(--ac);box-sizing:border-box}.bkc .bvr .pt.e{background:var(--ac)}
+.bkc .bvr .pt.s::after{content:"";position:absolute;left:50%;top:8px;height:calc(100% + 6px);border-left:2px dotted var(--bd);transform:translateX(-50%)}
+.bkc .bvr b{font:600 17px/1.25 var(--rnd);overflow-wrap:break-word;hyphens:auto}
+.bkc .bhb{padding:4px 16px 10px 14px}.bkc .bhb b{display:block;font:700 20px/1.15 var(--rnd);overflow-wrap:break-word;hyphens:auto}.bkc .bhb span{display:block;margin-top:1px;font-size:15px;color:var(--mu)}
+.bkc .bhb.sm b{font:600 17px/1.3 var(--rnd)}
+.bkc .bn1{margin:-4px 16px 10px 14px;font-size:13px;color:var(--mu);white-space:pre-wrap;overflow-wrap:break-word}
+.bkc .bft{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:8px 16px 10px 14px;border-top:.5px dashed var(--bd)}
+.bkc .bft .bn{flex:1 1 130px;font-size:13px;color:var(--mu);white-space:pre-wrap;overflow-wrap:break-word}
 .bkc .bft .bpr{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 10px;align-items:baseline}.bkc .bft .amt{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bkc .bst{font-size:13px;color:var(--mu);white-space:nowrap}.bkc .bst.o{color:var(--org);font-weight:600}
 .krow .dots.kd{align-self:flex-start;margin:-4px -6px 0 -2px}.krow.bk .bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow.bk .bl b{flex:1 1 0;min-width:min-content}.krow.bk .bl .amt{margin-left:auto}
@@ -2224,16 +2225,16 @@ const iata = v => /^[A-Za-z]{3,4}$/.test(String(v || '').trim());
 function bookCard(b) { const k = bkOf(b), ic = `<span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span>`, nt = DAY_OK(b.d1) && DAY_OK(b.d2) && b.d2 > b.d1 ? nights(b.d1, b.d2) : 0;
   const dots = `<button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(b.title)}" data-menu="book">${DOTS}<span class="gl"></span></button>`;
   const st = [b.ok === false && ['o', 'Nicht gebucht'], b.paid === false && ['o', 'Nicht bezahlt'], bCost(b) && ['', 'In Ausgaben']].filter(Boolean).map(([c, t]) => `<span class="bst ${c}">${t}</span>`).join('');
-  const ft = b.note || bAmt(b) || st ? `<div class="bft">${b.note ? `<span class="bn">${esc(b.note)}</span>` : ''}${st || bAmt(b) ? `<span class="bpr">${st}${bAmt(b) ? `<span class="amt">${eur(b.amt)}</span>` : ''}</span>` : ''}</div>` : '';
+  const ft = st || bAmt(b) ? `<div class="bft">${b.note ? `<span class="bn">${esc(b.note)}</span>` : ''}<span class="bpr">${st}${bAmt(b) ? `<span class="amt">${eur(b.amt)}</span>` : ''}</span></div>` : b.note ? `<div class="bn1">${esc(b.note)}</div>` : '';   // nur Notiz: kleine Zeile ohne Fußleiste (kompakt, Lars 13.12.2026)
   const when = DAY_OK(b.d1) ? dayName(b.d1) : '', tm = b.t1 ? (b.t2 ? b.t1 + '–' + b.t2 : b.t1 + ' Uhr') : '';
   let top, body = '';
   if (k === 'hotel') { top = `${ic}<b>Unterkunft</b>${nt ? `<span>${nt} ${nt === 1 ? 'Nacht' : 'Nächte'}</span>` : ''}`;
     body = `<div class="bhb"><b>${esc(b.title)}</b>${(() => { const x = [b.from, DAY_OK(b.d1) ? (DAY_OK(b.d2) && b.d2 > b.d1 ? dayName(b.d1) + ' bis ' + dayName(b.d2) : 'ab ' + dayName(b.d1)) : ''].filter(Boolean).join(' · '); return x ? `<span>${esc(x)}</span>` : ''; })()}</div>`; }
   else { top = `${ic}<b>${esc(b.title)}</b>${when ? `<span>${esc(when)}</span>` : ''}`;
-    if (b.from && b.to && k === 'flug' && iata(b.from) && iata(b.to)) body = `<div class="brt"><div class="bap"><b>${esc(b.from.trim().toUpperCase())}</b><span>${esc(b.t1 || '')}&nbsp;</span></div><div class="bln"><svg viewBox="0 0 24 24">${KIND.flug[1]}</svg></div><div class="bap r"><b>${esc(b.to.trim().toUpperCase())}</b><span>&nbsp;${esc(b.t2 || '')}</span></div></div>`;
+    if (b.from && b.to && k === 'flug' && iata(b.from) && iata(b.to)) body = `<div class="brt"><b>${esc(b.from.trim().toUpperCase())}</b><span class="t">${esc(b.t1 || '')}</span><div class="bln"><svg viewBox="0 0 24 24">${KIND.flug[1]}</svg></div><span class="t">${esc(b.t2 || '')}</span><b>${esc(b.to.trim().toUpperCase())}</b></div>`;
     else if (b.from || b.to) body = `<div class="bvr${b.t1 || b.t2 ? '' : ' nt'}">${b.from ? `<span class="tm">${esc(b.t1 || '')}</span><span class="pt${b.to ? ' s' : ''}"></span><b>${esc(b.from)}</b>` : ''}${b.to ? `<span class="tm">${esc(b.from ? b.t2 || '' : b.t1 || '')}</span><span class="pt e"></span><b>${esc(b.to)}</b>` : ''}</div>`;
     else if (tm) body = `<div class="bhb sm"><b>${esc(tm)}</b></div>`; }
-  return `<div class="card bkc" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><div class="bt">${top}${dots}</div>${body || '<div style="height:14px"></div>'}${ft}</div>`; }
+  return `<div class="card bkc" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><div class="bt">${top}${dots}</div>${body || '<div style="height:8px"></div>'}${ft}</div>`; }
 // „Wer hat bezahlt?“ im Buchungs-Formular (Wunsch Lars 13.12.2026): mit Preis und Person entsteht beim Speichern gleich die Ausgabe (gleich geteilt), Preis-Änderungen gehen mit.
 // Bf.pay: '' = noch niemand, Personen-ID, '?' = als bezahlt markiert, ohne zu wissen von wem (ältere Buchungen). Bf.lock: Ausgabe gibt es, darf sie aber nicht ändern.
 const bPpl = () => Object.entries(T.people).sort((a, b) => (b[0] === T.me) - (a[0] === T.me) || a[1].name.localeCompare(b[1].name, 'de'));
