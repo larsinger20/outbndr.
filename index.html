@@ -1841,6 +1841,7 @@ $('app').addEventListener('input', e => { const el = e.target, f = el.dataset.f;
   if (o === Ed) $('app').querySelectorAll('[data-a=nsave],[data-a=ncancel]').forEach(x => x.disabled = !ndirty());
   if (o === Pf && f === 'name') { const x = $('app').querySelector('[data-a=psave]'); if (x) x.disabled = !pdirty(); }
   if (el.type === 'date' && f === 'from' && (o === Ed || (Ed && o === Ed.d && Ed.kind === 'stop'))) { if (o.to && o.to < o.from) o.to = o.from; draw(true); }
+  if (Bf && el.dataset.o === 'bf' && f === 'amt') { const hn = $('bphint'); if (hn) hn.textContent = bPayHint(Bf); }
   if (Cf && !Cf.pay && ((el.dataset.o === 'cf' && f === 'amt') || el.dataset.o === 'cfs')) { const hn = $('chint'); if (hn) hn.textContent = costHint(Cf); } });
 $('app').addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.f) { const o = objFor(el); if (o) o[el.dataset.f] = el.value; } });
 // Schalter: Knopf gleitet sofort beim Tippen (die Seite wird erst danach neu gezeichnet, sonst sprang er)
@@ -1894,6 +1895,8 @@ $('app').addEventListener('click', async e => {
   const lw = e.target.closest('[data-lwho]'); if (lw && Ed && Ed.d) { const w = Ed.d.who = Ed.d.who || [], i = w.indexOf(lw.dataset.lwho); i >= 0 ? w.splice(i, 1) : w.push(lw.dataset.lwho); draw(true); return; }
   const kd = e.target.closest('[data-kind]'); if (kd && F) return morph('#form', () => { F.kind = F.kind === kd.dataset.kind ? '' : kd.dataset.kind; draw(true); });
   const bk = e.target.closest('[data-bkind]'); if (bk && Bf) { if (Bf.kind === bk.dataset.bkind) return; return morph('#bform', () => { Bf.kind = bk.dataset.bkind; Bf.err = ''; draw(true); }); }
+  const bp = e.target.closest('[data-bpay]'); if (bp && Bf && !bp.disabled) return morph('#bform', () => { Bf.pay = bp.dataset.bpay; draw(true); });
+  const bfo = e.target.closest('[data-bfor]'); if (bfo && Bf) return morph('#bform', () => { const i = Bf.for.indexOf(bfo.dataset.bfor); i >= 0 ? Bf.for.splice(i, 1) : Bf.for.push(bfo.dataset.bfor); draw(true); });
   const bs = e.target.closest('[data-bsw]'); if (bs && Bf) { const k = bs.dataset.bsw; Bf[k] = !Bf[k]; swSlide(bs, Bf[k]); return; }
   const cf = e.target.closest('[data-cfor]'); if (cf && Cf) return morph('#cform', () => { const i = Cf.for.indexOf(cf.dataset.cfor); i >= 0 ? Cf.for.splice(i, 1) : Cf.for.push(cf.dataset.cfor); draw(true); });
   const is = e.target.closest('[data-iseg]'); if (is) { if (infoSeg !== is.dataset.iseg) segSwitch(is, () => { infoSeg = is.dataset.iseg; }); return; }
@@ -1958,13 +1961,14 @@ $('app').addEventListener('click', async e => {
   if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people) }; draw(true); openForm('#cform', '#ct'); return; }
   if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform', '#ca'); return; }
   if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }, Cf && !Cf.id ? (Cf.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]') : null); }
+  if (a === 'bfall') return morph('#bform', () => { Bf.for = Bf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
   if (a === 'call') return morph('#cform', () => { Cf.for = Cf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
   if (a === 'csave') return saveCost();
   if (a === 'cown') return morph('#cform', () => { Cf.own = !Cf.own; Cf.err = ''; draw(true); });
   if (a === 'cedit') return editCost(b.dataset.cid);
   if (a === 'cdel') return delCost(b.dataset.cid);
   // Buchungen
-  if (a === 'badd') { Bf = { kind: 'flug', title: '', d1: '', d2: '', t1: '', t2: '', from: '', to: '', amt: '', ok: true, paid: true, note: '' }; draw(true); openForm('#bform', '#bt'); return; }
+  if (a === 'badd') { Bf = { kind: 'flug', title: '', d1: '', d2: '', t1: '', t2: '', from: '', to: '', amt: '', ok: true, paid: true, note: '', pay: T.me, for: Object.keys(T.people) }; draw(true); openForm('#bform', '#bt'); return; }
   if (a === 'bx') { if (!await keepOrDrop(Bf)) return; return closeForm('#bform', () => { Bf = null; }, Bf && !Bf.id ? '#app [data-a="badd"]' : null); }
   if (a === 'bsave') return saveBook();
   if (a === 'bedit') return editBook(b.dataset.bid);
@@ -2198,17 +2202,33 @@ function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length, co
     return `<div class="krow bk" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span><span class="gr"><span class="bl"><b>${esc(b.title)}</b><span class="amt">${bAmt(b) ? eur(b.amt) : ''}</span></span>${sub ? `<small>${esc(sub)}</small>` : ''}${b.note ? `<small class="bn">${esc(b.note)}</small>` : ''}${tags.length ? `<span class="btg">${tags.map(([c, t]) => `<i class="${c}">${t}</i>`).join('')}</span>` : ''}</span><button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(b.title)}" data-menu="book">${DOTS}<span class="gl"></span></button></div>`; };
   h += `<p class="sec">Alle Buchungen</p><div class="rows">${bookOrder(list).map(b => Bf && Bf.id === b.id ? `</div><div class="fin">${bookForm()}</div><div class="rows">` : row(b)).join('')}</div>`;   // Bearbeiten an Ort und Stelle (wie bei Vorschlägen)
   return h; }
+// „Wer hat bezahlt?“ im Buchungs-Formular (Wunsch Lars 13.12.2026): mit Preis und Person entsteht beim Speichern gleich die Ausgabe (gleich geteilt), Preis-Änderungen gehen mit.
+// Bf.pay: '' = noch niemand, Personen-ID, '?' = als bezahlt markiert, ohne zu wissen von wem (ältere Buchungen). Bf.lock: Ausgabe gibt es, darf sie aber nicht ändern.
+const bPpl = () => Object.entries(T.people).sort((a, b) => (b[0] === T.me) - (a[0] === T.me) || a[1].name.localeCompare(b[1].name, 'de'));
+function bPayHint(f) { const amt = parseAmt(f.amt), x = f.id && T.books.find(y => y.id === f.id), c = x && bCost(x);
+  if (f.lock) return 'Steht schon in „Ausgaben“. Preis und wer bezahlt hat ändern nur, wer die Ausgabe eingetragen oder bezahlt hat, und Admins.';
+  if (f.pay === '?') return 'Als bezahlt markiert. Wähle, wer bezahlt hat, dann steht es auch in „Ausgaben“.';
+  if (!f.pay) return c ? 'Beim Speichern wird die Ausgabe aus „Ausgaben“ entfernt.' : '';
+  if (!(amt > 0)) return c ? 'Ohne Preis wird die Ausgabe aus „Ausgaben“ entfernt.' : 'Mit Preis steht es gleich auch in „Ausgaben“.';
+  const n = (f.for || []).length; if (!n) return '';
+  const own = c && shOf(c) && c.amt === amt && sameSet(c.for, f.for);
+  return (c ? 'Steht so in „Ausgaben“' : 'Kommt so in „Ausgaben“') + (own ? ', mit eigenen Beträgen je Person.' : n === 1 ? '.' : `: ${eur(Math.round(amt / n))} pro Person.`) + (c && shOf(c) && !own ? ' Die eigenen Beträge je Person entfallen, es wird gleich geteilt.' : ''); }
+const sameSet = (a, b) => (a || []).length === (b || []).length && (a || []).every(x => (b || []).includes(x));
+function bPayHTML(f) { const ppl = bPpl(), dis = f.lock ? ' disabled' : '', who = f.pay && f.pay !== '?';
+  return `<span class="fl">Wer hat bezahlt?</span><div class="ch pp" id="bpay"><button type="button" data-bpay=""${dis} class="${!f.pay ? 'on' : ''}" aria-pressed="${!f.pay}" style="padding-left:14px">Noch niemand</button>${ppl.map(([id, p]) => `<button type="button" data-bpay="${esc(id)}"${dis} class="${f.pay === id ? 'on' : ''}" aria-pressed="${f.pay === id}"><i style="background:${esc(p.col)}">${ini(p)}</i>${esc(id === T.me ? 'Du' : p.name)}</button>`).join('')}</div>
+    ${who && !f.lock ? `<span class="fl">Für wen? <button class="txb sm" type="button" data-a="bfall" style="margin-left:6px">${(f.for || []).length === ppl.length ? 'Niemand' : 'Alle'}</button></span><div class="ch pp">${ppl.map(([id, p]) => `<button type="button" data-bfor="${esc(id)}" class="${f.for.includes(id) ? 'on' : ''}" aria-pressed="${f.for.includes(id)}"><i style="background:${esc(p.col)}">${ini(p)}</i>${esc(id === T.me ? 'Du' : p.name)}</button>`).join('')}</div>` : ''}
+    <p class="hint" id="bphint">${esc(bPayHint(f))}</p>`; }
 function bookForm() { const f = Bf, k = f.kind, hotel = k === 'hotel', ride = k === 'flug' || k === 'trans', inp = (id, fld, lab, at = '') => `<div><label class="fl" for="${id}">${lab}</label><input class="fi" id="${id}" data-k="${id}" data-o="bf" data-f="${fld}" value="${esc(f[fld] || '')}" ${at}></div>`;
   return `<div class="form" id="bform"><h3>${f.id ? 'Buchung bearbeiten' : 'Neue Buchung'}</h3><span class="fl">Was ist es?</span><div class="ch">${Object.entries(BKIND).map(([x, v]) => `<button type="button" data-bkind="${x}" class="${k === x ? 'on' : ''}" aria-pressed="${k === x}">${v[0]}</button>`).join('')}</div>
     <label class="fl" for="bt">${hotel ? 'Welche Unterkunft?' : k === 'flug' ? 'Welcher Flug?' : 'Was genau?'}</label><input class="fi" id="bt" autocomplete="off" data-k="bt" data-o="bf" data-f="title" maxlength="80" autocapitalize="sentences" placeholder="${esc(BKIND[k][3])}" value="${esc(f.title)}">
     ${hotel ? `<div class="f2">${inp('bd1', 'd1', 'Anreise', 'type="date"')}${inp('bd2', 'd2', 'Abreise', `type="date"${DAY_OK(f.d1) ? ` min="${f.d1}"` : ''}`)}</div>${inp('bfr', 'from', 'Wo?', 'maxlength="60" placeholder="z. B. Kuala Lumpur"')}<label class="fl">Wo genau? (für Karte und Route)</label>${placeHTML('baddr', f.addr || '', 'Suchen …')}${inp('bl', 'link', 'Link', 'inputmode="url" autocapitalize="off" placeholder="airbnb.de/…"')}`
       : `${inp('bd1', 'd1', 'Datum', 'type="date"')}${ride ? `<div class="f2">${inp('bt1', 't1', k === 'flug' ? 'Abflug um' : 'Abfahrt um', 'type="time"')}${inp('bt2', 't2', 'Ankunft um', 'type="time"')}</div><div class="f2">${inp('bfr', 'from', 'Von', 'maxlength="60" placeholder="z. B. NUE"')}${inp('bto', 'to', 'Nach', 'maxlength="60" placeholder="z. B. IST"')}</div>` : inp('bfr', 'from', 'Wo?', 'maxlength="60"')}`}
-    <label class="fl" for="ba">Preis in Euro</label><input class="fi" id="ba" data-k="ba" data-o="bf" data-f="amt" inputmode="decimal" placeholder="z. B. 812,30" value="${esc(f.amt)}">
+    <label class="fl" for="ba">Preis in Euro</label><input class="fi" id="ba" data-k="ba" data-o="bf" data-f="amt" inputmode="decimal" placeholder="z. B. 812,30" value="${esc(f.amt)}"${f.lock ? ' disabled' : ''}>
     <p class="hint">Leer lassen, wenn der Preis schon bei einer anderen Buchung steht, z. B. beim Hinflug für alle Flüge.</p>
-    <div class="swg">${[['ok', 'Gebucht'], ['paid', 'Bezahlt']].map(([x, t]) => `<button class="swr" type="button" data-bsw="${x}" role="switch" aria-checked="${!!f[x]}"><span class="gr">${t}</span><span class="sw${f[x] ? ' on' : ''}"></span></button>`).join('')}</div>
+    ${areas().cost ? bPayHTML(f) : ''}<div class="swg">${(areas().cost ? [['ok', 'Gebucht']] : [['ok', 'Gebucht'], ['paid', 'Bezahlt']]).map(([x, t]) => `<button class="swr" type="button" data-bsw="${x}" role="switch" aria-checked="${!!f[x]}"><span class="gr">${t}</span><span class="sw${f[x] ? ' on' : ''}"></span></button>`).join('')}</div>
     ${inp('bn', 'note', 'Notiz', 'maxlength="300" autocapitalize="sentences" placeholder="z. B. Wird am 24.6. eingezogen"')}
     ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="bx">Abbrechen</button><button class="btn" type="button" data-a="bsave">Speichern</button></div>
-    ${f.id && areas().cost ? (() => { const x = T.books.find(y => y.id === f.id), c = x && bCost(x); return c ? `<p class="hint">In Ausgaben eingetragen: ${esc(nm(c.by))} hat ${eur(c.amt)} bezahlt.</p><button class="txb" type="button" data-a="bseec" data-cid="${esc(c.id)}" style="margin:0 4px">In Ausgaben ansehen${CHR}</button>` : parseAmt(f.amt) > 0 ? `<button class="txb" type="button" data-a="bcost" style="margin:8px 4px 0">${SY.plus.replace('<svg', '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;vertical-align:-2px;margin-right:6px"')}Als Ausgabe eintragen</button><p class="hint" style="margin-top:2px">Wenn jemand das für alle bezahlt hat: Dann rechnet „Ausgaben“ aus, wer wem wie viel schuldet.</p>` : ''; })() : ''}
+    ${f.id && areas().cost ? (() => { const x = T.books.find(y => y.id === f.id), c = x && bCost(x); return c ? `<button class="txb" type="button" data-a="bseec" data-cid="${esc(c.id)}" style="margin:8px 4px 0">In Ausgaben ansehen${CHR}</button>` : ''; })() : ''}
     ${f.id ? `<button class="btn dz s" type="button" data-a="bdel" data-bid="${esc(f.id)}" style="margin-top:10px">Buchung löschen</button>` : ''}</div>`; }
 async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad = m => { f.err = m; draw(true); };
   const title = String(f.title || '').trim(); if (!title) return bad('Bitte schreib, was gebucht ist.');
@@ -2222,10 +2242,24 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
   put('from', f.from, 60); put('note', f.note, 300); if (amt > 0) data.amt = amt;
   if (hotel) { put('addr', f.addr, 200); if (String(f.link || '').trim()) { const l = normLink(f.link); if (l === false) return bad('Der Link sieht nicht wie eine Internetadresse aus.'); if (l) data.link = l.slice(0, 500); }
     if (typeof f.lat === 'number' && typeof f.lng === 'number' && data.addr) { data.lat = f.lat; data.lng = f.lng; } }
+  // Ausgabe dazu: mit Preis und Zahler anlegen bzw. mitändern, ohne entfernen (Wunsch Lars 13.12.2026)
+  const old = f.id ? T.books.find(x => x.id === f.id) : null, c = old && bCost(old), payer = areas().cost && f.pay && f.pay !== '?' && T.people[f.pay] ? f.pay : '';
+  let cAct = null;   // null = Ausgabe bleibt, wie sie ist
+  if (areas().cost && !f.lock) {
+    if (payer) { data.paid = true; if (amt > 0) { if (amt >= 10000000) return bad('Höchstens 99.999,99 € pro Ausgabe.'); const fo = (f.for || []).filter(u => T.people[u]); if (!fo.length) return bad('Bitte wähle, für wen.');
+        const cd = { title: data.title, amt, by: payer, for: fo }; if (c && shOf(c) && c.amt === amt && sameSet(c.for, fo)) cd.sh = c.sh; cAct = { set: cd }; } else if (c) cAct = { del: true }; }
+    else if (f.pay === '?') data.paid = true;
+    else { data.paid = false; if (c) cAct = { del: true }; } }
+  if (c && !(cAct && cAct.del)) data.cid = c.id; else if (old && old.cid && !c) data.cid = old.cid;   // Verweis nicht verlieren
   const t = T; Bf = null; closeForm('#bform', undefined, f.id ? null : '#app [data-a="badd"]');
-  try { if (f.id) { const old = t.books.find(x => x.id === f.id); if (!old) return toast('Die Buchung gibt es nicht mehr');
-      await wrote(setDoc(tdoc(t.id, 'books', f.id), { ...data, by: old.by, ts: old.ts || Date.now(), ets: Date.now(), eby: t.me }), 'Gespeichert'); }
-    else { const id = rid(16); flash = id; await wrote(setDoc(tdoc(t.id, 'books', id), { ...data, by: t.me, ts: Date.now() }), 'Eingetragen'); } }
+  try { const id = f.id || rid(16), b = writeBatch(db), now = Date.now();
+    if (f.id && !old) return toast('Die Buchung gibt es nicht mehr');
+    if (cAct && cAct.set) { if (c) b.set(tdoc(t.id, 'costs', c.id), { ...cAct.set, ...(c.dt ? { dt: c.dt } : {}), ts: c.ts, cby: c.cby, ets: now, eby: t.me });
+      else { const cid = rid(16); b.set(tdoc(t.id, 'costs', cid), { ...cAct.set, ts: now, cby: t.me }); data.cid = cid; } }
+    if (cAct && cAct.del) b.delete(tdoc(t.id, 'costs', c.id));
+    if (f.id) b.set(tdoc(t.id, 'books', id), { ...data, by: old.by, ts: old.ts || now, ets: now, eby: t.me });
+    else { flash = id; b.set(tdoc(t.id, 'books', id), { ...data, by: t.me, ts: now }); }
+    await wrote(b.commit(), f.id ? 'Gespeichert' : 'Eingetragen'); }
   catch (e) { console.error(e); toast(FAIL); if (T === t && !Bf) { Bf = f; draw(true); } } }
 function delBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; const t = T; Bf = null; formY = null; t.books = t.books.filter(y => y.id !== id);
   softDel([id], () => deleteDoc(tdoc(t.id, 'books', id)), () => { if (T === t && !t.books.some(y => y.id === id)) t.books.push(x); }); }
@@ -2246,7 +2280,9 @@ async function migrate(t) { const i = t.info, L = legacy(i); if (t.mig || (!L.le
 
 // Bearbeiten/Ansehen aus Formular-Knopf und aus dem ⋯-Menü (Antippen der Zeile tut nichts, wie bei Vorschlägen; Wunsch Lars 7.12.2026)
 function editCost(id) { const c = T.costs.find(x => x.id === id); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); Cf = { id: c.id, t: c.title, amt: (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {} }; draw(true); openForm('#cform'); return; }
-function editBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '', addr: x.addr || '', link: x.link || '', ...(typeof x.lat === 'number' ? { lat: x.lat, lng: x.lng } : {}) }; draw(true); openForm('#bform'); return; }
+function editBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '', addr: x.addr || '', link: x.link || '', ...(typeof x.lat === 'number' ? { lat: x.lat, lng: x.lng } : {}) };
+  const c = bCost(x); Object.assign(Bf, { pay: c ? c.by : x.paid !== false ? '?' : '', for: c ? (c.for || []).filter(u => T.people[u]) : Object.keys(T.people), lock: !!c && !canEditCost(c) }); if (!Bf.for.length) Bf.for = Object.keys(T.people);
+  draw(true); openForm('#bform'); return; }
 function seeCost(cid) { Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); tabSw = true; draw(true); const el = document.querySelector(`#app [data-cid="${CSS.escape(cid)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); } else scrollTo(0, 0); return; }
 function bookToCost(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: x.title, amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: x.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); }
 async function setBook(id, d, msg) { if (!T.books.some(y => y.id === id)) return toast('Die Buchung gibt es nicht mehr'); try { await wrote(updateDoc(tdoc(T.id, 'books', id), { ...d, ets: Date.now(), eby: T.me }), msg); } catch (e) { console.error(e); toast(FAIL); } }
@@ -2298,7 +2334,9 @@ async function saveCost() { const f = Cf; if (!f) return; const amt = parseAmt(f
       data.for = Object.keys(sh); data.sh = sh; } if (DAY_OK(f.dt) && f.dt !== today()) data.dt = f.dt; }
   const t = T; Cf = null; closeForm('#cform', undefined, f.id ? null : f.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]');
   try { if (f.id) { const old = t.costs.find(c => c.id === f.id); if (!old) return toast('Die Ausgabe gibt es nicht mehr');
-      await wrote(setDoc(tdoc(t.id, 'costs', f.id), { ...data, dt: data.dt || (DAY_OK(f.dt) ? f.dt : ''), ts: old.ts, cby: old.cby, ets: Date.now(), eby: t.me }), 'Gespeichert'); }
+      const cd = { ...data, dt: data.dt || (DAY_OK(f.dt) ? f.dt : ''), ts: old.ts, cby: old.cby, ets: Date.now(), eby: t.me }, bk = (t.books || []).find(x => x.cid === f.id);
+      if (bk && (bk.amt !== data.amt || bk.title !== data.title)) { const b = writeBatch(db); b.set(tdoc(t.id, 'costs', f.id), cd); b.update(tdoc(t.id, 'books', bk.id), { amt: data.amt, title: data.title, ets: Date.now(), eby: t.me }); await wrote(b.commit(), 'Gespeichert'); }   // Buchung geht mit (Wunsch Lars 13.12.2026)
+      else await wrote(setDoc(tdoc(t.id, 'costs', f.id), cd), 'Gespeichert'); }
     else { const id = rid(16); flash = id; if (f.bid && (t.books || []).some(x => x.id === f.bid)) { const b = writeBatch(db); b.set(tdoc(t.id, 'costs', id), { ...data, ts: Date.now(), cby: t.me }); b.update(tdoc(t.id, 'books', f.bid), { cid: id, paid: true }); await wrote(b.commit(), 'Eingetragen'); }
       else await wrote(setDoc(tdoc(t.id, 'costs', id), { ...data, ts: Date.now(), cby: t.me }), 'Eingetragen'); } }
   catch (e) { console.error(e); toast(FAIL); if (T === t && !Cf) { Cf = f; draw(true); } } }
@@ -2388,7 +2426,7 @@ function menuFor(btn) { const k = btn.dataset.menu;
     return g; }
   if (k === 'book') { const id = btn.closest('[data-bid]').dataset.bid, x = T.books.find(y => y.id === id); if (!x) return null; const c = bCost(x), g = [[[MP.edit, 'Bearbeiten', () => editBook(id)]], []];
     if (x.ok === false) g[1].push([MP.done, 'Als gebucht markieren', () => setBook(id, { ok: true }, 'Gebucht')]);
-    g[1].push(x.paid === false ? [MP.done, 'Als bezahlt markieren', () => setBook(id, { paid: true }, 'Bezahlt')] : [MP.back, 'Doch noch nicht bezahlt', () => setBook(id, { paid: false }, 'Gespeichert')]);
+    if (!c) g[1].push(x.paid === false ? [MP.done, 'Als bezahlt markieren', () => setBook(id, { paid: true }, 'Bezahlt')] : [MP.back, 'Doch noch nicht bezahlt', () => setBook(id, { paid: false }, 'Gespeichert')]);
     if (areas().cost) g[1].push(c ? [MP.euro, 'In Ausgaben ansehen', () => seeCost(c.id)] : [MP.euro, 'Als Ausgabe eintragen', () => bookToCost(id)]);
     g.push([[MP.del, 'Löschen', () => delBook(id), 'dg']]); return g; }
   if (k === 'cost') { const id = btn.closest('[data-cid]').dataset.cid, c = T.costs.find(y => y.id === id); if (!c) return null; const g = [];
