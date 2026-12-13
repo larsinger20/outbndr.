@@ -186,6 +186,10 @@ select.fi{padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xml
 .fi.pin:not(:placeholder-shown){-webkit-text-security:disc;text-security:disc}
 .shl{margin-top:10px}.shr{display:flex;align-items:center;gap:12px;margin-top:8px}.shr span{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shr .fi{width:120px;flex:none;text-align:right}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.f2>div{min-width:0}
+/* Betrag mit Währung (Lars 13.12.2026): Kürzel rechts im Feld, darüber unsichtbar die Auswahl des iPhones */
+.amw{position:relative}.amw .fi{padding-right:68px}.amw .curb{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:5px;padding:0 13px 0 8px;font-weight:600;font-size:15px;color:var(--ac);pointer-events:none}
+.amw .curb svg{width:11px;height:7px;fill:none;stroke:currentColor;stroke-width:2.2}.amw .cursel{position:absolute;right:0;top:0;bottom:0;width:66px;opacity:0;font-size:16px;cursor:pointer}
+.krow .amt .oam{display:block;font-size:12px;font-weight:400;color:var(--mu);text-align:right}
 @media (max-width:350px){.f2 .fi[type=date],.f2 .fi[type=time]{padding-left:10px;padding-right:32px;background-position:right 9px center;font-size:16px}}
 .f2>*{min-width:0}
 .cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px}
@@ -544,7 +548,9 @@ main.wash .seg2 button{color:rgba(255,255,255,.88)}main.wash .seg2 button.on{col
 .bkc .bft{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:8px 16px 10px 14px;border-top:.5px dashed var(--bd)}
 .bkc .bft .bn{flex:1 1 130px;font-size:13px;color:var(--mu);white-space:pre-wrap;overflow-wrap:break-word}
 .bkc .bft .bpr{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 10px;align-items:baseline}.bkc .bft .amt{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bkc .bst{font-size:13px;color:var(--mu);white-space:nowrap}.bkc .bst.o{color:var(--org);font-weight:600}
+.bkc .bcode{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 6px;margin:-1px 0;border-radius:7px;background:var(--fill);color:var(--tx);font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;vertical-align:baseline}
+.bkc .bcode svg{width:13px;height:13px;fill:none;stroke:var(--ac);stroke-width:2}.bkc .bcode::after{content:"";position:absolute;inset:-12px -4px}.bkc .bcode:active{filter:brightness(.85)}
+.bkc .bst{font-size:13px;color:var(--mu);white-space:nowrap}.bkc .bst.bin{align-self:center;display:flex}.bkc .bst.bin svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bkc .bst.o{color:var(--org);font-weight:600}
 .krow .dots.kd{align-self:flex-start;margin:-4px -6px 0 -2px}.krow.bk .bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow.bk .bl b{flex:1 1 0;min-width:min-content}.krow.bk .bl .amt{margin-left:auto}
 .bl{display:flex;align-items:baseline;gap:10px}.krow .bl b{flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;hyphens:manual}.bl .amt{flex:none}
 @media (max-width:350px){.bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow .bl b{flex:1 1 0;min-width:min-content}.bl .amt{font-size:15px;margin-left:auto}}
@@ -787,7 +793,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 // Anmeldung ohne das unsichtbare Google-Fenster (nur für Google-/Apple-Login nötig); in der Home-Bildschirm-App blockiert das iPhone es manchmal, dann hing der Start
 const authOf = a => initializeAuth(a, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getDocFromCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 // Zugangsdaten des Firebase-Projekts (ID outbnd-947bc aus der Zeit vor dem neuen Namen, lässt sich nicht ändern) (kommen von Lars; sind nicht geheim, der Schutz liegt in den Regeln firestore.rules)
 const CFG = { apiKey: 'AIzaSyD6E_6_SMSh2xBx29cTYMHO4k-Pqr9EVKQ', authDomain: 'outbnd-947bc.firebaseapp.com', projectId: 'outbnd-947bc', storageBucket: 'outbnd-947bc.firebasestorage.app', messagingSenderId: '457847861075', appId: '1:457847861075:web:7183aeb8ffbee9a248bba6' };
 /*FIREBASE-ENDE*/
@@ -949,6 +955,29 @@ const parseAmt = v => { let s = String(v || '').replace(/[\s €]|eur/gi, '');
   if (!/^(\d{1,3}(\.\d{3})+(,\d{1,2})?|\d+([.,]\d{1,2})?)$/.test(s)) return NaN;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return Math.round(parseFloat(s) * 100); };
+// Ausgaben in fremder Währung (Wunsch Lars 13.12.2026, Reise nach Indonesien): eingetippt z. B. in Rupiah, gespeichert in Euro (amt) und dazu
+// Originalbetrag (cur, oamt in Cent der Währung, osh eigene Anteile), Kurs (rate = Einheiten je Euro) und Kursdatum (rd). Rechnen tut alles weiter nur mit amt.
+// Kurse der Europäischen Zentralbank über frankfurter.dev (frei, ohne Schlüssel), höchstens zweimal am Tag geholt und im Gerät gemerkt; ohne Netz gilt der gemerkte Kurs.
+const CURS = [['EUR', 'Euro'], ['IDR', 'Indonesische Rupiah'], ['USD', 'US-Dollar'], ['GBP', 'Britisches Pfund'], ['CHF', 'Schweizer Franken'], ['THB', 'Thailändischer Baht'], ['VND', 'Vietnamesischer Dong'], ['MYR', 'Malaysischer Ringgit'], ['SGD', 'Singapur-Dollar'], ['PHP', 'Philippinischer Peso'], ['JPY', 'Japanischer Yen'], ['KRW', 'Südkoreanischer Won'], ['CNY', 'Chinesischer Yuan'], ['HKD', 'Hongkong-Dollar'], ['INR', 'Indische Rupie'], ['LKR', 'Sri-Lanka-Rupie'], ['AED', 'VAE-Dirham'], ['TRY', 'Türkische Lira'], ['EGP', 'Ägyptisches Pfund'], ['MAD', 'Marokkanischer Dirham'], ['ZAR', 'Südafrikanischer Rand'], ['AUD', 'Australischer Dollar'], ['NZD', 'Neuseeland-Dollar'], ['CAD', 'Kanadischer Dollar'], ['MXN', 'Mexikanischer Peso'], ['BRL', 'Brasilianischer Real'], ['DKK', 'Dänische Krone'], ['SEK', 'Schwedische Krone'], ['NOK', 'Norwegische Krone'], ['ISK', 'Isländische Krone'], ['PLN', 'Polnischer Złoty'], ['CZK', 'Tschechische Krone'], ['HUF', 'Ungarischer Forint']];
+const CUR0 = new Set(['IDR', 'VND', 'JPY', 'KRW', 'HUF', 'ISK']);   // ohne Nachkommastellen
+const curOk = c => typeof c === 'string' && CURS.some(x => x[0] === c);
+const money = (cents, c) => { const z = CUR0.has(c) ? 0 : 2; return (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: c, minimumFractionDigits: z, maximumFractionDigits: z }); };
+const amtIn = (cents, c) => CUR0.has(c) ? Math.round(cents / 100).toLocaleString('de-DE') : (cents / 100).toFixed(2).replace('.', ',');   // für das Eingabefeld
+const oCur = c => c && curOk(c.cur) && c.cur !== 'EUR' && c.oamt > 0;   // Ausgabe in fremder Währung?
+let FX = store.get('outbndr.fx', null), fxTry = 0;
+function fxLoad() { if ((FX && FX.r && Date.now() - FX.ts < 12 * 36e5) || offline() || Date.now() - fxTry < 6e4) return; fxTry = Date.now();
+  fetch('https://api.frankfurter.dev/v2/rates?base=EUR&quotes=' + CURS.slice(1).map(x => x[0]).join(',')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(l => { const r = {}; let d = '';
+    (Array.isArray(l) ? l : []).forEach(x => { if (x && curOk(x.quote) && +x.rate > 0) { r[x.quote] = +x.rate; if (DAY_OK(x.date) && x.date > d) d = x.date; } });
+    if (!Object.keys(r).length) return; FX = { r, d, ts: Date.now() }; store.set('outbndr.fx', FX); fxShow(); }).catch(() => {}); }
+const fCur = f => f && !f.pay && curOk(f.cur) ? f.cur : 'EUR';
+// Kurs fürs Formular: beim Bearbeiten der gespeicherte (gleiche Währung), sonst der aktuelle
+const fxRate = f => { const c = fCur(f); if (c === 'EUR') return 1; return (f.rate > 0 && f.rc === c ? f.rate : FX && FX.r && FX.r[c]) || 0; };
+const fxDay = f => { const d = f.rate > 0 && f.rc === fCur(f) ? f.rd : FX && FX.d; return DAY_OK(d) ? fmt(D(d), { day: 'numeric', month: 'numeric' }) : ''; };
+function fxHint(f) { const c = fCur(f); if (c === 'EUR') return ''; const r = fxRate(f), v = parseAmt(f.amt);
+  if (!r) return offline() ? 'Ohne Internet gibt es gerade keinen Kurs. Bitte in Euro eintragen.' : 'Kurs wird geladen …';
+  const k = '1 € = ' + money(Math.round(r * 100), c) + (fxDay(f) ? ' · Kurs vom ' + fxDay(f) : '');
+  return v > 0 ? '≈ ' + eur(Math.round(v / r)) + ' · ' + k : k; }
+function fxShow() { if (!Cf || Cf.pay) return; const a = $('cfx'), b = $('chint'); if (a) a.textContent = fxHint(Cf); if (b) b.textContent = costHint(Cf); }
 
 /* ---------- Dieses Gerät: Liste der Reisen (nur Name und Link; alles andere liegt geschützt in der Datenbank) ---------- */
 // Liste heißt seit der Umbenennung „outbndr.trips“; die alte Liste („outbnd.trips“) wird einmal übernommen, damit keine Reise verloren geht
@@ -959,7 +988,9 @@ const LS = { get() { return store.get('outbndr.trips', []); }, put(l) { store.se
 
 /* ---------- Firebase: jedes Gerät meldet sich still (anonym) an; Zugriff regeln die Datenbank-Regeln ---------- */
 let db = null, uid = null, ready = null;
-if (CFG) { const app = initializeApp(CFG), auth = authOf(app); db = getFirestore(app);
+if (CFG) { const app = initializeApp(CFG), auth = authOf(app);
+  // Daten bleiben auf dem Gerät gespeichert: ohne Netz ist der letzte Stand lesbar, Änderungen gehen raus, sobald wieder Netz da ist (Wunsch Lars 13.12.2026)
+  try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) { console.warn(e); db = getFirestore(app); }
   ready = new Promise((res, rej) => { const off = onAuthStateChanged(auth, u => { if (u) { uid = u.uid; off(); res(); } else signInAnonymously(auth).catch(rej); }, rej); }); ready.catch(() => {}); }
 const tdoc = (t, ...p) => doc(db, 'trips', t, ...p), tcol = (t, ...p) => collection(db, 'trips', t, ...p);
 
@@ -1098,7 +1129,7 @@ async function openTrip(id) {
   const t = T = { id, t0: Date.now(), st: 'load', me: null, info: null, people: null, acts: null, sig: null, costs: null, books: [], gen: {}, tok: null, toks: [], off: [] };
   [8100, 20100].forEach(ms => setTimeout(() => { if (T === t && t.st === 'load') draw(); }, ms)); setTimeout(() => { if (T === t) selfHeal(t); }, 6000);
   if (!db) return;
-  try { t.stage = 'Anmeldung'; await ready; t.stage = 'Mitgliedschaft'; const m = await getDoc(tdoc(id, 'members', uid)); if (T !== t) return; t.stage = 'Daten';
+  try { t.stage = 'Anmeldung'; await ready; t.stage = 'Mitgliedschaft'; const mr = tdoc(id, 'members', uid), m = offline() ? await getDocFromCache(mr).catch(() => getDoc(mr)) : await getDoc(mr);   // ohne Netz: gespeicherte Mitgliedschaft if (T !== t) return; t.stage = 'Daten';
     if (!m.exists() || !m.data().pid) return needJoin(t);
     t.me = m.data().pid;
     const fail = e => { if (T !== t) return; if (denied(e)) { if (t.st === 'ok') { t.st = 'gone'; t.off.forEach(f => f()); t.off = []; draw(); } else needJoin(t); } else { console.error(e); if (t.st === 'load') { t.st = 'err'; draw(); } else toast('Verbindung unterbrochen. Bitte die Seite neu laden.'); } };
@@ -1724,7 +1755,7 @@ function forText(f) { const all = Object.keys(T.people), miss = all.filter(id =>
   if (!miss.length) return 'für alle'; if (f.length === 1) return 'für ' + (f[0] === T.me ? 'dich' : P(f[0]).name);
   if (miss.length <= 3 && f.length > miss.length) return 'für alle außer ' + miss.map(id => id === T.me ? 'dir' : P(id).name).join(', ').replace(/, ([^,]*)$/, ' und $1');
   return 'für ' + f.length; }
-function costHTML() { const list = COSTS(), b = balances(), tr = settle(b), mine = b[T.me] || 0, total = list.filter(c => c.kind !== 'pay').reduce((n, c) => n + c.amt, 0);
+function costHTML() { fxLoad(); const list = COSTS(), b = balances(), tr = settle(b), mine = b[T.me] || 0, total = list.filter(c => c.kind !== 'pay').reduce((n, c) => n + c.amt, 0);
   let h = Cf && !Cf.id ? costForm() : LAY === 'C' ? `<div class="btns" style="margin:0 0 14px"><button class="btn g lq" type="button" data-a="cpay"><span>Überweisung eintragen</span><span class="gl"></span></button></div>` : `<div class="btns${list.length ? ' two' : ''}" style="margin:0 0 14px"><button class="btn lq" type="button" data-a="cadd">${SY.plus}<span>Ausgabe</span><span class="gl"></span></button>${list.length ? `<button class="btn g lq" type="button" data-a="cpay">${SY.plus}<span>Überweisung</span><span class="gl"></span></button>` : ''}</div>`;
   if (!list.length) return h + `<div class="card"><div class="empty"><b>Noch keine Ausgaben</b>Trag ein, was du für die Gruppe bezahlt hast. outbndr rechnet aus, wer wem wie viel überweist.${areas().book ? ' Flüge und Unterkünfte im Überblick stehen unter „Buchungen“.' : ''}</div></div>`;
   h += `<div class="card" style="margin-bottom:14px"><div class="c"><div class="kst"><small>Dein Stand</small><b class="${mine > 0 ? 'pos' : mine < 0 ? 'neg' : ''}">${mine > 0 ? '+' : mine < 0 ? '−' : ''}${eur(Math.abs(mine))}</b><p>${mine > 0 ? 'Du bekommst noch Geld' : mine < 0 ? 'Du schuldest noch Geld' : 'Du bist ausgeglichen'} · ${eur(total)} gemeinsam ausgegeben</p></div></div></div>`;
@@ -1740,12 +1771,12 @@ function costHTML() { const list = COSTS(), b = balances(), tr = settle(b), mine
     return `<div class="krow">${ava(P(id))}<span class="gr"><b>${esc(nm(id))}</b><div class="kbar"><i class="${v >= 0 ? 'p' : 'n'}" style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${w.toFixed(1)}%"></i></div></span><span class="amt" style="color:${v > 0 ? 'var(--grn)' : v < 0 ? 'var(--red)' : 'var(--mu)'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${eur(Math.abs(v))}</span></div>`; }).join('') + '</div>';
   h += '</div>';
   h += `<p class="sec">Alle Ausgaben</p><div class="rows">` + list.map(c => { if (Cf && Cf.id === c.id) return `</div><div class="fin">${costForm()}</div><div class="rows">`; const pay = c.kind === 'pay', ed = canEditCost(c), chgRaw = !!c.ets && c.eby !== T.me && (c.for || []).includes(T.me) && (c.ets || 0) > base() && !seen(c.id + ':' + c.ets), nwc = isNewCost(c) || (shownNew.has(c.id) && !chgRaw), chg = !nwc && (chgRaw || shownNew.has(c.id + ':' + c.ets)), sk = isNewCost(c) ? c.id : chgRaw ? c.id + ':' + c.ets : '';
-    const inner = `${ava(P(c.by))}<span class="gr"><b>${pay ? esc(nm(c.by) + ' → ' + nm((c.for || [])[0])) : esc(c.title)}${nwc ? '<span class="nw">Neu</span>' : chg ? '<span class="nw">Geändert</span>' : ''}</b><small>${esc(pay ? 'Ausgleich' : nm(c.by) + ' · ' + (shOf(c) ? 'aufgeteilt' + ((c.for || []).includes(T.me) ? ', du ' + eur(c.sh[T.me]) : '') : forText(c.for || [])))} · ${esc(fmt(D(cDay(c)), { day: '2-digit', month: '2-digit' }))}</small></span><span class="amt">${eur(c.amt)}</span>`;
+    const inner = `${ava(P(c.by))}<span class="gr"><b>${pay ? esc(nm(c.by) + ' → ' + nm((c.for || [])[0])) : esc(c.title)}${nwc ? '<span class="nw">Neu</span>' : chg ? '<span class="nw">Geändert</span>' : ''}</b><small>${esc(pay ? 'Ausgleich' : nm(c.by) + ' · ' + (shOf(c) ? 'aufgeteilt' + ((c.for || []).includes(T.me) ? ', du ' + eur(c.sh[T.me]) : '') : forText(c.for || [])))} · ${esc(fmt(D(cDay(c)), { day: '2-digit', month: '2-digit' }))}</small></span><span class="amt">${eur(c.amt)}${oCur(c) ? `<small class="oam">${esc(money(c.oamt, c.cur))}</small>` : ''}</span>`;
     return `<div class="krow" data-cid="${esc(c.id)}"${sk ? ` data-seen="1" data-sid2="${esc(sk)}"` : ''}>${inner}${ed || canDelCost(c) ? `<button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(c.title || 'Ausgleich')}" data-menu="cost">${DOTS}<span class="gl"></span></button>` : ''}</div>`; }).join('') + '</div>';
   if (areas().book) h += `<p class="hint">Hier steht, wer was bezahlt hat und wer wem Geld schuldet. Was die ganze Reise ${tripOver() ? 'gekostet hat' : 'kostet'}, mit Flügen und Unterkünften, steht in der Übersicht.</p><button class="txb" type="button" data-a="sumpage" style="margin:0 4px">${tripOver() ? 'Was hat die Reise gekostet?' : 'Was kostet die Reise?'}${CHR}</button>`;
   return h; }
 // Hinweis unter „Für wen?“: gleicher Anteil bzw. wie viel bei eigenen Beträgen noch offen ist
-function costHint(f) { if (!f.for.length) return 'Bitte wähle mindestens eine Person.'; const amt = parseAmt(f.amt);
+function costHint(f) { if (!f.for.length) return 'Bitte wähle mindestens eine Person.'; const amt = parseAmt(f.amt), c = fCur(f), eur = v => money(v, c);   // in der Währung des Formulars
   if (!f.own) return amt > 0 ? 'Je ' + eur(Math.round(amt / f.for.length)) : f.for.length + (f.for.length === 1 ? ' Person' : ' Personen');
   if (!(amt > 0)) return 'Trag oben den ganzen Betrag ein, dann die Anteile.';
   let n = 0; for (const id of f.for) { const v = String((f.sh || {})[id] || '').trim(); if (v) { const x = parseAmt(v); if (!(x >= 0)) return 'Bitte Beträge so eingeben: 12,50'; n += x; } }
@@ -1754,8 +1785,8 @@ function costForm() { const f = Cf, ppl = Object.entries(T.people).sort((a, b) =
   const opts = sel => ppl.map(([id, p]) => `<option value="${esc(id)}"${sel === id ? ' selected' : ''}>${esc(id === T.me ? p.name + ' (du)' : p.name)}</option>`).join('');
   if (f.pay) return `<div class="form" id="cform"><h3>Überweisung eintragen</h3><div class="f2"><div><label class="fl" for="cb">Von</label><select class="fi" id="cb" data-k="cb" data-o="cf" data-f="by">${opts(f.by)}</select></div><div><label class="fl" for="cto">An</label><select class="fi" id="cto" data-k="cto" data-o="cf" data-f="to">${opts(f.to)}</select></div></div><label class="fl" for="ca">Betrag in Euro</label><input class="fi" id="ca" data-k="ca" data-o="cf" data-f="amt" inputmode="decimal" placeholder="z. B. 25,00" value="${esc(f.amt)}">${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="cx">Abbrechen</button><button class="btn" type="button" data-a="csave">Speichern</button></div></div>`;
   return `<div class="form" id="cform"><h3>${f.id ? 'Ausgabe bearbeiten' : 'Neue Ausgabe'}</h3><label class="fl" for="ct">Wofür?</label><input class="fi" id="ct" data-k="ct" data-o="cf" data-f="t" maxlength="80" autocapitalize="sentences" placeholder="z. B. Einkauf Grillabend" value="${esc(f.t)}">
-    <div class="f2"><div><label class="fl" for="ca">Betrag in Euro</label><input class="fi" id="ca" data-k="ca" data-o="cf" data-f="amt" inputmode="decimal" placeholder="z. B. 42,50" value="${esc(f.amt)}"></div><div><label class="fl" for="cd">Datum</label><input class="fi" id="cd" type="date" data-k="cd" data-o="cf" data-f="dt" value="${esc(f.dt)}"></div></div>
-    <label class="fl" for="cb">Wer hat bezahlt?</label><select class="fi" id="cb" data-k="cb" data-o="cf" data-f="by">${opts(f.by)}</select>
+    <label class="fl" for="ca">Betrag</label><div class="amw"><input class="fi" id="ca" data-k="ca" data-o="cf" data-f="amt" inputmode="decimal" placeholder="${CUR0.has(fCur(f)) ? 'z. B. 150.000' : 'z. B. 42,50'}" value="${esc(f.amt)}"><span class="curb" aria-hidden="true">${fCur(f)}${CHEV}</span><select class="cursel" data-k="ccur" data-o="cf" data-f="cur" aria-label="Währung">${CURS.map(([k, n]) => `<option value="${k}"${k === fCur(f) ? ' selected' : ''}>${k} · ${esc(n)}</option>`).join('')}</select></div>${fCur(f) !== 'EUR' ? `<p class="hint" id="cfx">${esc(fxHint(f))}</p>` : ''}
+    <div class="f2"><div><label class="fl" for="cb">Wer hat bezahlt?</label><select class="fi" id="cb" data-k="cb" data-o="cf" data-f="by">${opts(f.by)}</select></div><div><label class="fl" for="cd">Datum</label><input class="fi" id="cd" type="date" data-k="cd" data-o="cf" data-f="dt" value="${esc(f.dt)}"></div></div>
     <span class="fl">Für wen? <button class="txb sm" type="button" data-a="call" style="margin-left:6px">${f.for.length === ppl.length ? 'Niemand' : 'Alle'}</button></span><div class="ch pp">${ppl.map(([id, p]) => `<button type="button" data-cfor="${esc(id)}" class="${f.for.includes(id) ? 'on' : ''}" aria-pressed="${f.for.includes(id)}"><i style="background:${esc(p.col)}">${ini(p)}</i>${esc(id === T.me ? 'Du' : p.name)}</button>`).join('')}</div>
     ${f.own && f.for.length ? `<div class="shl">${ppl.filter(([id]) => f.for.includes(id)).map(([id, p]) => `<label class="shr"><span>${esc(id === T.me ? 'Du' : p.name)}</span><input class="fi" data-k="cs${esc(id)}" data-o="cfs" data-f="${esc(id)}" inputmode="decimal" placeholder="0,00" aria-label="Betrag für ${esc(p.name)}" value="${esc((f.sh || {})[id] || '')}"></label>`).join('')}</div>` : ''}
     <p class="hint" id="chint">${costHint(f)}</p>${f.for.length > 1 ? `<button class="txb" type="button" data-a="cown" style="margin-left:4px">${f.own ? 'Gleich teilen' : 'Eigene Beträge'}</button>` : ''}
@@ -1782,7 +1813,7 @@ function planHTML() { const by = sigBy(), days = tripDays(T.info), mineAct = a =
   const rel = k => { const n = dd(k); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n > 1 ? 'in ' + n + ' Tagen' : n === -1 ? 'Gestern' : 'vor ' + -n + ' Tagen'; };
   const kind = a => a.cat === 'food' ? (a.kind === 'cook' ? 'Kochen' : a.kind === 'rest' ? 'Restaurant' : 'Essen') : '';
   const bsub = b => [bookSub(b, false), b.ok === false ? 'noch nicht gebucht' : ''].filter(Boolean).join(' · ');
-  const erow = (e, k) => { if (e.b) { const b = e.b; return `<button class="prow" type="button" data-a="gobook" data-bid="${esc(b.id)}"><span class="pic b"><svg viewBox="0 0 24 24">${BKIND[bkOf(b)][2]}</svg></span><span class="gr">${esc(b.title)}<small>${esc(e.stay ? 'Heute hier · Abreise ' + dayName(b.d2) : bsub(b) || BKIND[bkOf(b)][0])}</small></span>${CHR}</button>`; }
+  const erow = (e, k) => { if (e.b) { const b = e.b; return `<button class="prow" type="button" data-a="gobook" data-bid="${esc(b.id)}"><span class="pic b"><svg viewBox="0 0 24 24">${BKIND[bkOf(b)][2]}</svg></span><span class="gr">${esc(b.title)}<small>${esc(e.stay ? 'Heute hier · bis ' + dayName(b.d2) : bsub(b) || BKIND[bkOf(b)][0])}</small></span>${CHR}</button>`; }
     const a = e.a; return `<button class="prow${a.done ? ' dn2' : ''}" type="button" data-a="goto" data-aid="${esc(a.id)}"><span class="pic${!a.done && a.cat === 'food' ? ' f' : ''}">${a.done ? SY.check : a.cat === 'food' ? ICF.food.replace('class="f2"', '') : SY.pin}</span><span class="gr">${esc(a.title)}<small>${esc([a.time || (k ? 'Tageszeit offen' : ''), kind(a), a.place && a.place.name, a.done ? 'erledigt' : ''].filter(Boolean).join(' · '))}</small></span>${CHR}</button>`; };
   const dayB = k => { const l = ord(groups[k]), ok = k && !isNaN(D(k));
     return `<div class="ptr">${ok ? `<div class="pdt${k === td ? ' td' : ''}"><small>${esc(fmt(D(k), { weekday: 'short' }).replace('.', ''))}</small><b>${D(k).getDate()}</b></div>` : '<div class="pdt open"><small>offen</small></div>'}<div class="ptc"><div class="plab"><span>${ok ? esc(fmt(D(k), { day: 'numeric', month: 'long' })) : 'Noch ohne festen Tag'}</span>${ok && !over ? `<span>${rel(k)}</span>` : ''}</div><div class="rows">`
@@ -1863,8 +1894,9 @@ $('app').addEventListener('input', e => { const el = e.target, f = el.dataset.f;
   if (o === Pf && f === 'name') { const x = $('app').querySelector('[data-a=psave]'); if (x) x.disabled = !pdirty(); }
   if (el.type === 'date' && f === 'from' && (o === Ed || (Ed && o === Ed.d && Ed.kind === 'stop'))) { if (o.to && o.to < o.from) o.to = o.from; draw(true); }
   if (Bf && el.dataset.o === 'bf' && f === 'amt') { const hn = $('bphint'); if (hn) hn.textContent = bPayHint(Bf); }
-  if (Cf && !Cf.pay && ((el.dataset.o === 'cf' && f === 'amt') || el.dataset.o === 'cfs')) { const hn = $('chint'); if (hn) hn.textContent = costHint(Cf); } });
-$('app').addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.f) { const o = objFor(el); if (o) o[el.dataset.f] = el.value; } });
+  if (Cf && !Cf.pay && ((el.dataset.o === 'cf' && f === 'amt') || el.dataset.o === 'cfs')) fxShow(); });
+$('app').addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.f) { const o = objFor(el); if (o) o[el.dataset.f] = el.value; }
+  if (el.dataset.k === 'ccur' && Cf) { fxLoad(); morph('#cform', () => draw(true)); } });
 // Schalter: Knopf gleitet sofort beim Tippen (die Seite wird erst danach neu gezeichnet, sonst sprang er)
 function swSlide(row, on, shop) { const sw = row.querySelector('.sw'); if (sw) sw.classList.toggle('on', on); row.setAttribute('aria-checked', on);
   if (row.dataset.area === 'food') { const sh = row.parentElement.querySelector('[data-area=shop]'); if (sh) { sh.disabled = !on; sh.querySelector('.sw').classList.toggle('on', on && shop); sh.setAttribute('aria-checked', on && shop); } }   // Einkaufsliste geht mit Essen aus und wird grau
@@ -1979,7 +2011,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'archt') return foldRow(archOpen, v => { archOpen = v; }, '#app .al', '#app [data-a=archt] svg');
   if (a === 'sback') { try { await wrote(updateDoc(shopRef(sid), { ['shop.' + k2 + '.arch']: deleteField(), ['shop.' + k2 + '.ok']: false }), 'Wieder auf der Liste'); } catch (err) { console.error(err); toast(FAIL); } return; }
   // Kosten
-  if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people) }; draw(true); openForm('#cform', '#ct'); return; }
+  if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people), cur: store.get('outbndr.cur.' + T.id, 'EUR') }; draw(true); openForm('#cform', '#ct'); return; }
   if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform', '#ca'); return; }
   if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }, Cf && !Cf.id ? (Cf.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]') : null); }
   if (a === 'bfall') return morph('#bform', () => { Bf.for = Bf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
@@ -1996,6 +2028,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'bdel') return delBook(b.dataset.bid);
   if (a === 'tocost') return select('cost');
   if (a === 'bseec') return seeCost(b.dataset.cid);
+  if (a === 'bcopy') return copy(b.dataset.code, 'Kopiert: ' + b.dataset.code);
   if (a === 'tobook') return select('book');
   if (a === 'tobook2') { tab = 'book'; return go('#/r/' + T.id); }
   if (a === 'bcost') { const f = Bf, amt = parseAmt(f.amt); Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: f.title.trim(), amt: amt > 0 ? (amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: f.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); return; }
@@ -2223,10 +2256,17 @@ function bookHTML() { const list = BOOKS(), n = Object.keys(T.people).length, co
   return h; }
 // Eine Buchung als Ticket (Lars 13.12.2026, Variante C): Kopf mit Art/Name und Datum, Strecke groß (Flughafen-Kürzel nebeneinander, sonst untereinander wie eine Wegbeschreibung), unten Notiz, Stand und Preis
 const iata = v => /^[A-Za-z]{3,4}$/.test(String(v || '').trim());
+// Buchungscodes in der Notiz zum Antippen und Kopieren (Wunsch Lars 13.12.2026, z. B. am Check-in-Schalter): nach „Code/Nummer/Buchung/PNR …:“ oder 6 Zeichen wie S3WACQ
+const CODE_RE = /((?<!\p{L})(?:\p{L}*(?:code|nummer)|nr|pnr|buchung\p{L}*|bestätigung\p{L}*|reservierung\p{L}*|confirmation|booking|ref\p{L}*)\s*[.:#]?\s*)(?<![\p{L}\d])([A-Za-z0-9][A-Za-z0-9-]{3,19})\b|\b((?=[A-Z0-9]{6}\b)(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{6})\b/giu;
+const COPY_I = '<svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>';
+function noteHTML(t) { t = String(t || ''); let h = '', i = 0;
+  for (const m of t.matchAll(CODE_RE)) { const code = m[2] || m[3]; if (!code || !/\d|^[A-Z]+$/.test(code) || (!m[2] && m[3] !== m[3].toUpperCase())) continue;
+    const at = m.index + (m[2] ? m[1].length : 0); h += esc(t.slice(i, at)) + `<button class="bcode" type="button" data-a="bcopy" data-code="${esc(code)}" aria-label="${esc(code)} kopieren">${esc(code)}${COPY_I}</button>`; i = at + code.length; }
+  return h + esc(t.slice(i)); }
 function bookCard(b) { const k = bkOf(b), ic = `<span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span>`, nt = DAY_OK(b.d1) && DAY_OK(b.d2) && b.d2 > b.d1 ? nights(b.d1, b.d2) : 0;
   const dots = `<button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(b.title)}" data-menu="book">${DOTS}<span class="gl"></span></button>`;
-  const st = [b.ok === false && ['o', 'Nicht gebucht'], b.paid === false && ['o', 'Nicht bezahlt'], bCost(b) && ['', 'In Ausgaben']].filter(Boolean).map(([c, t]) => `<span class="bst ${c}">${t}</span>`).join('');
-  const ft = st || bAmt(b) ? `<div class="bft">${b.note ? `<span class="bn">${esc(b.note)}</span>` : ''}<span class="bpr">${st}${bAmt(b) ? `<span class="amt">${eur(b.amt)}</span>` : ''}</span></div>` : b.note ? `<div class="bn1">${esc(b.note)}</div>` : '';   // nur Notiz: kleine Zeile ohne Fußleiste (kompakt, Lars 13.12.2026)
+  const st = [b.ok === false && ['o', 'Nicht gebucht'], b.paid === false && ['o', 'Nicht bezahlt'], ].filter(Boolean).map(([c, t]) => `<span class="bst ${c}">${t}</span>`).join('') + (bCost(b) ? `<span class="bst bin" role="img" aria-label="In Ausgaben" title="In Ausgaben">${SV(MP.euro)}</span>` : '');   // „In Ausgaben“ als kleines Euro-Symbol, damit Notiz und Preis in eine Zeile passen (Lars 13.12.2026)
+  const ft = st || bAmt(b) ? `<div class="bft">${b.note ? `<span class="bn">${noteHTML(b.note)}</span>` : ''}<span class="bpr">${st}${bAmt(b) ? `<span class="amt">${eur(b.amt)}</span>` : ''}</span></div>` : b.note ? `<div class="bn1">${noteHTML(b.note)}</div>` : '';   // nur Notiz: kleine Zeile ohne Fußleiste (kompakt, Lars 13.12.2026)
   const when = DAY_OK(b.d1) ? dayName(b.d1) : '', tm = b.t1 ? (b.t2 ? b.t1 + '–' + b.t2 : b.t1 + ' Uhr') : '';
   let top, body = '';
   if (k === 'hotel') { top = `${ic}<b>Unterkunft</b>${nt ? `<span>${nt} ${nt === 1 ? 'Nacht' : 'Nächte'}</span>` : ''}`;
@@ -2281,7 +2321,7 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
   let cAct = null;   // null = Ausgabe bleibt, wie sie ist
   if (areas().cost && !f.lock) {
     if (payer) { data.paid = true; if (amt > 0) { if (amt >= 10000000) return bad('Höchstens 99.999,99 € pro Ausgabe.'); const fo = (f.for || []).filter(u => T.people[u]); if (!fo.length) return bad('Bitte wähle, für wen.');
-        const cd = { title: data.title, amt, by: payer, for: fo }; if (c && shOf(c) && c.amt === amt && sameSet(c.for, fo)) cd.sh = c.sh; cAct = { set: cd }; } else if (c) cAct = { del: true }; }
+        const cd = { title: data.title, amt, by: payer, for: fo }; if (c && shOf(c) && c.amt === amt && sameSet(c.for, fo)) { cd.sh = c.sh; if (c.osh) cd.osh = c.osh; } if (c && oCur(c) && c.amt === amt) Object.assign(cd, { cur: c.cur, oamt: c.oamt, rate: c.rate, ...(c.rd ? { rd: c.rd } : {}) }); /* fremde Währung bleibt, solange der Preis gleich bleibt */ cAct = { set: cd }; } else if (c) cAct = { del: true }; }
     else if (f.pay === '?') data.paid = true;
     else { data.paid = false; if (c) cAct = { del: true }; } }
   if (c && !(cAct && cAct.del)) data.cid = c.id; else if (old && old.cid && !c) data.cid = old.cid;   // Verweis nicht verlieren
@@ -2313,7 +2353,8 @@ async function migrate(t) { const i = t.info, L = legacy(i); if (t.mig || (!L.le
   try { await b.commit(); } catch (e) { console.warn('Übernahme in Buchungen später', e); } }   // ohne Regeln v7 klappt es nicht: dann bleibt alles, wie es war, und Reise-Info zeigt die alten Einträge
 
 // Bearbeiten/Ansehen aus Formular-Knopf und aus dem ⋯-Menü (Antippen der Zeile tut nichts, wie bei Vorschlägen; Wunsch Lars 7.12.2026)
-function editCost(id) { const c = T.costs.find(x => x.id === id); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); Cf = { id: c.id, t: c.title, amt: (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {} }; draw(true); openForm('#cform'); return; }
+function editCost(id) { const c = T.costs.find(x => x.id === id); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); const fo = oCur(c), osh = fo && shOf(c) && c.osh && c.for.every(u => Number.isInteger(c.osh[u])) ? c.osh : null;
+  Cf = { id: c.id, t: c.title, amt: fo ? amtIn(c.oamt, c.cur) : (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, fo ? (osh ? amtIn(osh[u], c.cur) : amtIn(Math.round(c.sh[u] * c.rate), c.cur)) : (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {}, ...(fo ? { cur: c.cur, rate: c.rate, rc: c.cur, rd: c.rd } : {}) }; draw(true); openForm('#cform'); return; }
 function editBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '', addr: x.addr || '', link: x.link || '', ...(typeof x.lat === 'number' ? { lat: x.lat, lng: x.lng } : {}) };
   const c = bCost(x); Object.assign(Bf, { pay: c ? c.by : x.paid !== false ? '?' : '', for: c ? (c.for || []).filter(u => T.people[u]) : Object.keys(T.people), lock: !!c && !canEditCost(c) }); if (!Bf.for.length) Bf.for = Object.keys(T.people);
   draw(true); openForm('#bform'); return; }
@@ -2348,24 +2389,29 @@ function sumPageHTML() { const S = tripSum(), cost = areas().cost;
   if (cost) h += `<p class="sec">Unterwegs ausgegeben</p><div class="rows">${line(SV(MP.euro), 'Gemeinsame Ausgaben', S.spent, esc(S.spentL.length + (S.spentL.length === 1 ? ' Ausgabe' : ' Ausgaben') + (S.dup ? ` · ${S.dup} schon bei den Buchungen gezählt` : '')))}</div>`;
   h += `<div class="card sumt"><div class="bl"><b>${tripOver() ? 'Die Reise hat gekostet' : 'Die Reise kostet'}</b><span class="amt">${eur(S.total)}</span></div>${S.n > 1 ? `<div class="bl"><span>÷ ${S.n} Mitreisende</span><span class="amt">${eur(Math.round(S.total / S.n))}</span></div><div class="bl"><span>Dein Anteil</span><span class="amt">${eur(S.mine)}</span></div>` : ''}</div>`;
   if (S.n > 1) h += `<p class="hint">Buchungen werden gleich auf alle geteilt. Ausgaben zählen so, wie sie in „Ausgaben“ eingetragen sind, darum kann dein Anteil vom Schnitt abweichen.</p>`;
-  if (S.unpaid.length || S.unbooked.length) h += `<p class="sec">Noch offen</p><div class="rows">` + (S.unpaid.length ? line(SV(MP.clock), 'Noch nicht bezahlt', S.sum(S.unpaid), esc(S.unpaid.map(b => b.title).join(', ')), ' o') : '') + (S.unbooked.length ? line(SV(MP.help), 'Noch nicht gebucht', S.sum(S.unbooked), esc(S.unbooked.map(b => b.title).join(', ')), ' o') : '') + '</div><p class="hint">Ist schon in der Summe oben enthalten.</p>';
+  if (S.unpaid.length || S.unbooked.length) h += `<p class="sec">Noch offen</p><div class="rows">` + (S.unpaid.length ? line(SV(MP.clock), 'Noch nicht bezahlt', S.sum(S.unpaid) || null, esc(S.unpaid.map(b => b.title).join(', ')), ' o') : '') + (S.unbooked.length ? line(SV(MP.help), 'Noch nicht gebucht', S.sum(S.unbooked) || null, esc(S.unbooked.map(b => b.title).join(', ')), ' o') : '') + '</div><p class="hint">Ist schon in der Summe oben enthalten.</p>';
   if (cost) h += `<p class="hint">Wer wem Geld schuldet, rechnet „Ausgaben“ aus.</p><button class="txb" type="button" data-a="tocost2" style="margin:0 4px">Zu den Ausgaben${CHR}</button>`;
   return h; }
 
 /* ---------- Kosten speichern ---------- */
-async function saveCost() { const f = Cf; if (!f) return; const amt = parseAmt(f.amt);
+async function saveCost() { const f = Cf; if (!f) return; const cur = fCur(f), fr = cur !== 'EUR', oa = parseAmt(f.amt), r = fxRate(f), amt = fr ? (oa > 0 ? (r ? Math.round(oa / r) : NaN) : oa) : oa;
   f.err = ''; const bad = m => { f.err = m; draw(true); };
+  if (fr && oa > 0 && !r) return bad(offline() ? 'Ohne Internet gibt es gerade keinen Kurs. Bitte in Euro eintragen.' : 'Der Kurs wird noch geladen. Bitte gleich nochmal.');
   if (amt >= 10000000) return bad('Höchstens 99.999,99 € pro Ausgabe.');
   if (amt === 0) return bad('Der Betrag muss größer als 0 sein.');
   if (!String(f.amt || '').trim()) return bad('Bitte gib einen Betrag ein.');
-  if (!(amt > 0)) return bad('Bitte den Betrag so eingeben: 12,50 oder 1.234,56.');
+  if (!(amt > 0)) return bad(CUR0.has(cur) ? 'Bitte den Betrag so eingeben: 150.000' : 'Bitte den Betrag so eingeben: 12,50 oder 1.234,56.');
   let data;
   if (f.pay) { if (!f.to || f.to === f.by) return bad('Bitte wähle, wer an wen überwiesen hat.'); data = { title: 'Ausgleich', kind: 'pay', amt, by: f.by, for: [f.to] }; }
   else { const t = f.t.trim(); if (!t) return bad('Bitte schreib, wofür.'); if (!f.for.length) return bad('Bitte wähle, für wen.');
     data = { title: t.slice(0, 80), amt, by: f.by, for: [...f.for] };
-    if (f.own && f.for.length > 1) { const sh = {}; let n = 0; for (const id of f.for) { const v = String((f.sh || {})[id] || '').trim(), x = v ? parseAmt(v) : 0; if (!(x >= 0)) return bad('Bitte die Anteile so eingeben: 12,50.'); if (x > 0) { sh[id] = x; n += x; } }
-      if (n !== amt) return bad(n < amt ? `Die Anteile ergeben ${eur(n)}, es fehlen noch ${eur(amt - n)}.` : `Die Anteile ergeben ${eur(n)}, das sind ${eur(n - amt)} zu viel.`);
-      data.for = Object.keys(sh); data.sh = sh; } if (DAY_OK(f.dt) && f.dt !== today()) data.dt = f.dt; }
+    if (fr) { data.cur = cur; data.oamt = oa; data.rate = r; const d = f.rate > 0 && f.rc === cur ? f.rd : FX && FX.d; if (DAY_OK(d)) data.rd = d; }
+    if (f.own && f.for.length > 1) { const sh = {}, m = v => money(v, cur); let n = 0; for (const id of f.for) { const v = String((f.sh || {})[id] || '').trim(), x = v ? parseAmt(v) : 0; if (!(x >= 0)) return bad(CUR0.has(cur) ? 'Bitte die Anteile so eingeben: 50.000.' : 'Bitte die Anteile so eingeben: 12,50.'); if (x > 0) { sh[id] = x; n += x; } }
+      const tot = fr ? oa : amt; if (n !== tot) return bad(n < tot ? `Die Anteile ergeben ${m(n)}, es fehlen noch ${m(tot - n)}.` : `Die Anteile ergeben ${m(n)}, das sind ${m(n - tot)} zu viel.`);
+      data.for = Object.keys(sh);
+      if (fr) { data.osh = sh; const e = {}; let k = 0; data.for.forEach(id => { e[id] = Math.round(sh[id] / r); k += e[id]; });   // in Euro umrechnen, Rundungsrest auf den größten Anteil
+        const big = data.for.reduce((x, y) => e[y] > e[x] ? y : x); e[big] += amt - k; data.sh = e; } else data.sh = sh; }
+    if (DAY_OK(f.dt) && f.dt !== today()) data.dt = f.dt; store.set('outbndr.cur.' + T.id, cur); }
   const t = T; Cf = null; closeForm('#cform', undefined, f.id ? null : f.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]');
   try { if (f.id) { const old = t.costs.find(c => c.id === f.id); if (!old) return toast('Die Ausgabe gibt es nicht mehr');
       const cd = { ...data, dt: data.dt || (DAY_OK(f.dt) ? f.dt : ''), ts: old.ts, cby: old.cby, ets: Date.now(), eby: t.me }, bk = (t.books || []).find(x => x.cid === f.id);
@@ -2454,7 +2500,7 @@ function menuFor(btn) { const k = btn.dataset.menu;
     if (canEdit(a) && !a.done) g[0].push([MP.clock, a.res ? 'Reservierung ändern' : 'Reservierung', () => { Rv = { id, t: (a.res || {}).t || '', p: (a.res || {}).p || '' }; draw(true); openForm(`#app [data-id="${CSS.escape(id)}"] .rvw`, a.res ? null : '#rvt'); }]);   // neu: Cursor gleich ins erste Feld, Bearbeiten ohne Tastatur (wie bei allen Formularen)
     g[0].push([MP.cm, 'Kommentar', () => { cmOpen.add(id); readCm(id); draw(true); const el = document.querySelector(`#app [data-k="cm-${CSS.escape(id)}"]`); if (el) { glideRoom(el.getBoundingClientRect().top + scrollY - innerHeight * .3); el.focus({ preventScroll: true }); } }]);
     if (a.cat === 'food' && a.kind === 'cook' && !a.done && shopOn()) g[0].push([MP.cart, 'Einkaufsliste', () => { shopOpen.add(id); draw(true); const el = document.querySelector(`#app [data-shi="${CSS.escape(id)}"]`); if (el) glideTo(el.getBoundingClientRect().top + scrollY - innerHeight * .3); }]);
-    if (areas().cost) g[0].push([MP.euro, 'Ausgabe eintragen', () => { tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: a.title, amt: '', dt: today(), by: T.me, for: (sigBy()[id] || []).length > 1 ? [...sigBy()[id]] : Object.keys(T.people) }; draw(true); scrollTo(0, 0); openForm('#cform', '#ca'); }]);
+    if (areas().cost) g[0].push([MP.euro, 'Ausgabe eintragen', () => { tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: a.title, amt: '', dt: today(), by: T.me, for: (sigBy()[id] || []).length > 1 ? [...sigBy()[id]] : Object.keys(T.people), cur: store.get('outbndr.cur.' + T.id, 'EUR') }; draw(true); scrollTo(0, 0); openForm('#cform', '#ca'); }]);
     g[1].push(a.done ? [MP.back, 'Wieder offen', () => setDone(id, false)] : [MP.done, 'Als erledigt markieren', () => setDone(id, true)]);
     if (canEdit(a)) g.push([[MP.del, 'Löschen', () => delAct(id), 'dg']]);
     return g; }
@@ -2568,11 +2614,13 @@ addEventListener('focusin', e => document.documentElement.classList.toggle('kb',
 addEventListener('focusout', () => setTimeout(() => document.documentElement.classList.toggle('kb', typing(document.activeElement)), 60));
 
 /* ---------- Ohne Netz: Hinweis oben; Firestore schickt Änderungen, sobald wieder Netz da ist ---------- */
-function netState() { const off = navigator.onLine === false; let el = document.querySelector('.net'); if (off && !el) document.body.insertAdjacentHTML('beforeend', '<div class="net" role="status">Offline · gespeichert wird, sobald wieder Netz da ist</div>'); else if (!off && el) { el.remove(); if (T && T.st === 'load') draw(); } }
+function netState() { const off = navigator.onLine === false; let el = document.querySelector('.net'); if (off && !el) document.body.insertAdjacentHTML('beforeend', '<div class="net" role="status">Offline · du siehst den letzten Stand</div>'); else if (!off && el) { el.remove(); if (T && T.st === 'load') draw(); } }
 addEventListener('online', netState); addEventListener('offline', netState); netState();
 
 /* ---------- Neue Version: prüft beim Zurückkommen und alle 15 Min., ob es eine neuere Seite gibt ---------- */
 let etag = null;
+// App auch ohne Netz öffnen: sw.js merkt sich die Seite und die Firebase-Dateien (Wunsch Lars 13.12.2026)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 async function checkUpd() { if (location.protocol !== 'https:') return; try { const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); const t = r.headers.get('etag') || r.headers.get('last-modified'); if (!t) return;
   if (etag && t !== etag && !document.querySelector('.upd')) { document.body.insertAdjacentHTML('beforeend', '<button class="upd" type="button">Neue Version · tippen zum Aktualisieren</button>'); document.querySelector('.upd').onclick = () => location.replace(location.pathname + '?v=' + Date.now() + location.hash); }
   etag = etag || t; } catch (e) {} }
@@ -2748,7 +2796,7 @@ $('more').addEventListener('click', e => { if (e.detail === 0) openMenu($('more'
 $('mapt').addEventListener('click', () => { if (T && T.st === 'ok') openMap($('mapt')); });
 // Plus neben der Leiste: im jeweiligen Reiter das Passende anlegen (Kosten: Ausgabe, Mein Plan: Aktivität)
 $('fab').addEventListener('click', () => { if (!T || T.st !== 'ok') return; noGlow();
-  if (tab === 'cost') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people) }; draw(true); openForm('#cform', '#ct'); return; }
+  if (tab === 'cost') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people), cur: store.get('outbndr.cur.' + T.id, 'EUR') }; draw(true); openForm('#cform', '#ct'); return; }
   const go2 = () => { if (tab === 'food') foodView = 'sug'; F = { id: 'new', cat: tab === 'food' ? 'food' : 'act', title: '', desc: '', day: '', time: '', kind: '', place: null, stop: stopF }; draw(true); openForm('#form', '#ft'); };
   if (tab === 'plan') { tab = 'act'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); } go2(); });
 
