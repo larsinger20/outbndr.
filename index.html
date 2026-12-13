@@ -528,10 +528,11 @@ main.wash .seg2 button{color:rgba(255,255,255,.88)}main.wash .seg2 button.on{col
 .list.bkl{gap:10px}.bkl>.fin{margin:0}
 .bkc .bt{display:flex;align-items:center;gap:10px;padding:10px 8px 0 14px}.bkc .bt .bic{width:26px;height:26px;margin:0;align-self:center}.bkc .bt .bic svg{width:15px;height:15px}
 .bkc .bt b{flex:1;min-width:0;font-size:15px;font-weight:600;overflow-wrap:break-word}.bkc .bt>span{flex:none;font-size:15px;color:var(--mu)}.bkc .bt .dots{margin:0}
-.bkc .brt{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:baseline;gap:8px;padding:6px 16px 10px 14px}
+.bkc .brt{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:baseline;gap:8px;padding:6px 16px 10px 14px}
 .bkc .brt b{font:700 22px/1.1 var(--rnd)}.bkc .brt .t{font-size:15px;color:var(--mu);font-variant-numeric:tabular-nums}
-.bkc .bln{position:relative;align-self:center;height:18px;color:var(--ac)}.bkc .bln::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--bd)}
-.bkc .bln svg{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%) rotate(90deg);background:var(--card);padding:0 3px;box-sizing:content-box;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.bkc .bln{align-self:center;height:0;border-top:1.5px dashed var(--bd);color:var(--ac)}
+/* Flugzeug immer in der Kachelmitte, damit es auf allen Tickets in einer Reihe steht (Lars 13.12.2026) */
+.bkc .bln svg{position:absolute;left:50%;top:calc(50% - 2px);width:17px;height:17px;transform:translate(-50%,-50%) rotate(90deg);background:var(--card);padding:0 3px;box-sizing:content-box;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .bkc .bvr{display:grid;grid-template-columns:auto 10px minmax(0,1fr);column-gap:10px;row-gap:6px;align-items:center;padding:6px 16px 10px 14px}
 .bkc .bvr .tm{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mu);min-width:42px}.bkc .bvr.nt{grid-template-columns:10px minmax(0,1fr)}.bkc .bvr.nt .tm{display:none}
 .bkc .bvr .pt{position:relative;width:10px;height:10px;border-radius:50%;border:2px solid var(--ac);box-sizing:border-box}.bkc .bvr .pt.e{background:var(--ac)}
