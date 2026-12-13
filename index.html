@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>outbndr.</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="outbndr.">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme:light)">
@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="outbndr-r-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
+html{touch-action:manipulation}   /* kein Zoomen per Doppeltippen (Lars 13.12.2026) */
 /* Design nach DESIGN.md (iOS 27, Liquid Glass). Reiter-Leiste, ⋯-Menü und Lichtbrechung stammen aus vorlagen/glas-probe.html. */
 :root{
   --bg:#f2f2f7;--card:#fff;--tx:#000;--mu:#636366;--ac:#006f83;--acb:#008198;--bd:#e0e0e5;--fill:rgba(118,118,128,.12);--g:radial-gradient(120% 100% at 15% 0,#12a086 0,#0c807d 42%,#0d5f7a 100%);
@@ -2619,6 +2620,9 @@ addEventListener('online', netState); addEventListener('offline', netState); net
 
 /* ---------- Neue Version: prüft beim Zurückkommen und alle 15 Min., ob es eine neuere Seite gibt ---------- */
 let etag = null;
+// Kein Zoomen wie in einer echten App (Wunsch Lars 13.12.2026): Safari übergeht user-scalable=no, darum Zwei-Finger-Geste abfangen (außer auf der Karte); Doppeltippen über touch-action
+const noZoom = e => { if (!(e.target && e.target.closest && e.target.closest('#mapv'))) e.preventDefault(); };
+['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, noZoom, { passive: false }));
 // App auch ohne Netz öffnen: sw.js merkt sich die Seite und die Firebase-Dateien (Wunsch Lars 13.12.2026)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 async function checkUpd() { if (location.protocol !== 'https:') return; try { const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); const t = r.headers.get('etag') || r.headers.get('last-modified'); if (!t) return;
