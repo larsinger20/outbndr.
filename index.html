@@ -901,15 +901,17 @@ let toastT = 0;
 // Löschen mit „Rückgängig“: Der Eintrag verschwindet sofort, gelöscht wird erst nach 5 s (oder sobald etwas anderes passiert / die Seite verlassen wird)
 let undoP = null;
 const gone = id => !!undoP && undoP.ids.has(id);
-function flushUndo() { if (!undoP) return; const u = undoP; undoP = null; clearTimeout(u.t); document.querySelector('.toast.un')?.remove(); u.run(); }
+// Meldung blendet weich aus (vorher bei „Rückgängig“ und nach 5 s hart weg); kommt gleich eine neue, nimmt toast() die alte sofort weg
+const toastOut = d => { if (!d) return; d.style.pointerEvents = 'none'; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => d.remove(); };
+function flushUndo() { if (!undoP) return; const u = undoP; undoP = null; clearTimeout(u.t); toastOut(document.querySelector('.toast.un')); u.run(); }
 function softDel(ids, run, back) { flushUndo(); const u = undoP = { ids: new Set(ids), back, run: () => { Promise.resolve().then(run).catch(e => { console.error(e); back(); toast(FAIL); draw(true); }); } };
   u.t = setTimeout(() => { if (undoP === u) flushUndo(); }, 5000); flipNext = true; draw(true);
   document.querySelector('.toast')?.remove(); clearTimeout(toastT); const d = document.createElement('div'); d.className = 'toast un'; d.setAttribute('role', 'status'); d.innerHTML = '<span>Gelöscht</span><button type="button">Rückgängig</button>'; document.body.append(d);
-  d.querySelector('button').addEventListener('click', () => { if (undoP !== u) return; undoP = null; clearTimeout(u.t); d.remove(); back(); flipNext = true; draw(true); }); }
+  d.querySelector('button').addEventListener('click', () => { if (undoP !== u) return; undoP = null; clearTimeout(u.t); toastOut(d); back(); flipNext = true; draw(true); }); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushUndo(); }); addEventListener('pagehide', flushUndo);
 // undo: Meldung mit „Rückgängig“ (5 s), für Änderungen, die sich einfach zurückschreiben lassen (z. B. Erledigt)
 function toast(t, undo) { flushUndo(); document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (undo ? ' un' : ''); d.setAttribute('role', 'status');
-  if (undo) { d.innerHTML = '<span></span><button type="button">Rückgängig</button>'; d.firstChild.textContent = t; d.querySelector('button').addEventListener('click', () => { if (!d.isConnected) return; clearTimeout(toastT); d.remove(); undo(); }); } else d.textContent = t;
+  if (undo) { d.innerHTML = '<span></span><button type="button">Rückgängig</button>'; d.firstChild.textContent = t; d.querySelector('button').addEventListener('click', () => { if (!d.isConnected) return; clearTimeout(toastT); toastOut(d); undo(); }); } else d.textContent = t;
   document.body.append(d);
   clearTimeout(toastT); toastT = setTimeout(() => d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => d.remove(), undo ? 5000 : 2200); }
 function ask({ t, m = '', ok = 'OK', no = 'Abbrechen', danger = false, one = false }) {
@@ -1958,7 +1960,7 @@ $('app').addEventListener('click', async e => {
   const bs = e.target.closest('[data-bsw]'); if (bs && Bf) { const k = bs.dataset.bsw; Bf[k] = !Bf[k]; swSlide(bs, Bf[k]); return; }
   const cf = e.target.closest('[data-cfor]'); if (cf && Cf) return morph('#cform', () => { const i = Cf.for.indexOf(cf.dataset.cfor); i >= 0 ? Cf.for.splice(i, 1) : Cf.for.push(cf.dataset.cfor); draw(true); });
   const is = e.target.closest('[data-iseg]'); if (is) { if (infoSeg !== is.dataset.iseg) segSwitch(is, () => { infoSeg = is.dataset.iseg; }); return; }
-  const ps = e.target.closest('[data-pseg]'); if (ps) { if (planF !== ps.dataset.pseg) segSwitch(ps, () => { planF = ps.dataset.pseg; }, true); return; }
+  const ps = e.target.closest('[data-pseg]'); if (ps) { if (planF !== ps.dataset.pseg) segSwitch(ps, () => { planF = ps.dataset.pseg; }); return; }   // Inhalt blendet ein wie bei den anderen Umschaltern (das Gleiten griff im Zeitstrahl nicht, Einträge sprangen)
   const fs = e.target.closest('[data-fseg]'); if (fs) { if (foodView !== fs.dataset.fseg) segSwitch(fs, () => { foodView = fs.dataset.fseg; F = null; }); return; }
   const d = e.target.closest('.dots, .zsel'); if (d) { if (e.detail === 0) openMenu(d); return; }   // Tastatur; Finger/Maus siehe unten
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, card = b.closest('[data-id]'), id = card && card.dataset.id;
@@ -1989,7 +1991,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'psave') return saveProfile();
   if (a === 'pinsave') return savePin();
   if (a === 'add') { F = { id: 'new', cat: tab === 'food' ? 'food' : 'act', title: '', desc: '', day: '', time: '', kind: '', place: null, stop: stopF }; draw(true); openForm('#form', '#ft'); return; }
-  if (a === 'fx') { if (!await keepOrDrop(F)) return; return closeForm('#form', () => { F = null; delete PS.fplace; }, F && F.id === 'new' ? '#app [data-a="add"]' : null); }
+  if (a === 'fx') { if (!await keepOrDrop(F)) return; return closeForm('#form', () => { F = null; delete PS.fplace; }, F && F.id === 'new' ? '#app [data-a="add"]' : F ? `#app [data-id="${esc(F.id)}"]` : null); }
   if (a === 'fsave') return saveAct();
   if (a === 'go' && id) return toggleGo(id);
   if (a === 'pfold') return foldRow(planPast, v => { planPast = v; }, '#app .ppast', '#app [data-a=pfold] svg');
@@ -2018,7 +2020,7 @@ $('app').addEventListener('click', async e => {
   // Kosten
   if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people), cur: store.get('outbndr.cur.' + T.id, 'EUR') }; draw(true); openForm('#cform', '#ct'); return; }
   if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform', '#ca'); return; }
-  if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }, Cf && !Cf.id ? (Cf.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]') : null); }
+  if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }, Cf && !Cf.id ? (Cf.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]') : Cf ? `#app .krow[data-cid="${esc(Cf.id)}"]` : null); }
   if (a === 'bfall') return morph('#bform', () => { Bf.for = Bf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
   if (a === 'call') return morph('#cform', () => { Cf.for = Cf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
   if (a === 'csave') return saveCost();
@@ -2027,7 +2029,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'cdel') return delCost(b.dataset.cid);
   // Buchungen
   if (a === 'badd') { Bf = { kind: 'flug', title: '', d1: '', d2: '', t1: '', t2: '', from: '', to: '', amt: '', ok: true, paid: true, note: '', pay: T.me, for: Object.keys(T.people) }; draw(true); openForm('#bform', '#bt'); return; }
-  if (a === 'bx') { if (!await keepOrDrop(Bf)) return; return closeForm('#bform', () => { Bf = null; }, Bf && !Bf.id ? '#app [data-a="badd"]' : null); }
+  if (a === 'bx') { if (!await keepOrDrop(Bf)) return; return closeForm('#bform', () => { Bf = null; }, Bf && !Bf.id ? '#app [data-a="badd"]' : Bf ? `#app .bkc[data-id="${esc(Bf.id)}"]` : null); }
   if (a === 'bsave') return saveBook();
   if (a === 'bedit') return editBook(b.dataset.bid);
   if (a === 'bdel') return delBook(b.dataset.bid);
@@ -2079,10 +2081,12 @@ const MO = { dur: h => Math.min(460, 300 + h * .2), on: 'cubic-bezier(.32,.72,0,
 let slides = 0;
 const slideDone = () => { slides = Math.max(0, slides - 1); if (!slides && pending && !inField()) draw(); };
 const q = sel => typeof sel === 'string' ? document.querySelector(sel) : sel;
+// Außenabstand gleitet mit (sonst sprang die Seite nach dem Zuklappen um den Abstand, z. B. „Erledigt“ 14 px)
+const mg = el => { const s = getComputedStyle(el); return { marginTop: s.marginTop, marginBottom: s.marginBottom }; };
 function openAnim(el, chev) { el = q(el); turn(chev, true); if (!el || calm()) return; const h = el.offsetHeight; el.style.overflow = 'hidden'; slides++;
-  const a = el.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: MO.dur(h), easing: MO.on }); a.onfinish = a.oncancel = () => { el.style.overflow = ''; slideDone(); }; }
+  const m = mg(el), a = el.animate([{ height: '0px', opacity: 0, marginTop: '0px', marginBottom: '0px' }, { height: h + 'px', opacity: 1, ...m }], { duration: MO.dur(h), easing: MO.on }); a.onfinish = a.oncancel = () => { el.style.overflow = ''; slideDone(); }; }
 function shut(el, chev, then) { el = q(el); turn(chev, false); if (!el || calm()) return then(); const h = el.offsetHeight; el.style.overflow = 'hidden'; slides++;
-  const a = el.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: MO.dur(h) * .7, easing: MO.off, fill: 'forwards' }); a.onfinish = a.oncancel = () => { slides = Math.max(0, slides - 1); then(); }; }
+  const a = el.animate([{ height: h + 'px', opacity: 1, ...mg(el) }, { height: '0px', opacity: 0, marginTop: '0px', marginBottom: '0px' }], { duration: MO.dur(h) * .7, easing: MO.off, fill: 'forwards' }); a.onfinish = a.oncancel = () => { slides = Math.max(0, slides - 1); then(); }; }
 // Inhalt eines offenen Formulars ändert sich (andere Art, eigene Beträge …): Höhe gleitet wie beim Aufklappen, nichts springt
 function morph(sel, apply) { const el0 = q(sel), h0 = el0 ? el0.offsetHeight : 0; apply(); const el = q(sel); if (!el || !el0 || calm()) return; const h1 = el.offsetHeight; if (Math.abs(h1 - h0) < 2) return;
   el.style.overflow = 'hidden'; slides++; const a = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: MO.dur(Math.abs(h1 - h0)), easing: h1 > h0 ? MO.on : MO.off }); a.onfinish = a.oncancel = () => { el.style.overflow = ''; slideDone(); }; }
@@ -2114,13 +2118,16 @@ function closeForm(el, clear = () => {}, rep) { const ae = document.activeElemen
   shut(el, null, () => { A.style.minHeight = (document.documentElement.scrollHeight - A.offsetTop) + 'px'; clear(); draw(true);
     const fin = () => { A.style.minHeight = ''; };
     if (y0 != null && Math.abs(y0 - scrollY) > 2) glideTo(y0, fin); else fin(); }); }
+// Bearbeiten an Ort und Stelle schließen: dasselbe mit der Kachel statt des Knopfs (vorher klappte das Formular auf 0, dann sprang die Kachel herein und schob alles nach unten)
 // Neues-Formular schließen, an dessen Stelle wieder der Knopf „… eintragen/vorschlagen“ steht (Video Lars 12.12.2026: Formular klappte auf 0 zu,
 // kurz stand gar nichts da, dann sprang der Knopf herein und schob alles nach unten). Jetzt: Knopf steht sofort an seinem Platz, seine Hülle schrumpft
 // von der Höhe des Formulars auf ihre eigene, das Formular blendet darin als Kopie aus, der Knopf blendet ein; alles darunter gleitet mit
-function swapBack(f, clear, rep, y0) { const A = $('app'), h = f.offsetHeight, g = f.cloneNode(true);
+const vm = e => { const s = getComputedStyle(e); return parseFloat(s.marginTop) + parseFloat(s.marginBottom); };
+function swapBack(f, clear, rep, y0) { const A = $('app'), fm = vm(f), g = f.cloneNode(true); let h = f.offsetHeight;
   A.style.minHeight = (document.documentElement.scrollHeight - A.offsetTop) + 'px'; clear(); draw(true);
   const b = q(rep), w = b && (b.closest('.btns, .addrow') || b), fin = () => { A.style.minHeight = ''; };
-  if (!w) return fin(); const nh = w.offsetHeight, D = MO.dur(Math.abs(h - nh));
+  if (!w) return fin(); if (w === b) h += fm - vm(w);   // Kachel statt Formular: Außenabstand des Formulars zählt mit (sonst rutschte alles darunter 14 px)
+  const nh = w.offsetHeight, D = MO.dur(Math.abs(h - nh));
   g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); g.setAttribute('aria-hidden', 'true'); g.inert = true;
   Object.assign(g.style, { position: 'absolute', left: '0', top: '0', width: '100%', margin: '0', pointerEvents: 'none' });
   const ps = w.style.position; w.style.position = 'relative'; w.style.overflow = 'hidden'; w.appendChild(g); slides++;
@@ -2163,7 +2170,7 @@ const goneMsg = () => { document.activeElement?.blur?.(); toast('Den Vorschlag g
 const alive = id => T && T.acts && T.acts.some(a => a.id === id);
 async function saveAct() { const f = F; if (!f) return; const title = f.title.trim(); f.err = ''; if (!title) { f.err = f.cat === 'food' ? 'Bitte schreib, was es zu essen gibt.' : 'Bitte schreib, was ansteht.'; draw(true); return; }
   const pl = f.place && f.place.name ? { name: f.place.name.slice(0, 80), ...(typeof f.place.lat === 'number' ? { lat: f.place.lat, lng: f.place.lng } : {}), ...(f.place.addr ? { addr: f.place.addr.slice(0, 120) } : {}) } : null;
-  const t = T, data = { title, desc: f.desc.trim(), day: f.day, time: f.time, stop: f.stop || '' }; F = null; delete PS.fplace; closeForm('#form', undefined, f.id === 'new' ? '#app [data-a="add"]' : null);   // sofort schließen: kein Doppelspeichern bei schlechtem Netz
+  const t = T, data = { title, desc: f.desc.trim(), day: f.day, time: f.time, stop: f.stop || '' }; F = null; delete PS.fplace; closeForm('#form', undefined, f.id === 'new' ? '#app [data-a="add"]' : `#app [data-id="${esc(f.id)}"]`);   // sofort schließen: kein Doppelspeichern bei schlechtem Netz
   try {
     if (f.id === 'new') { const id = rid(16), b = writeBatch(db); flash = id; if (stopF && data.stop && data.stop !== stopF) stopF = '';   // Neues für ein anderes Ziel: Filter auf alle, sonst wäre es unsichtbar
       b.set(tdoc(t.id, 'acts', id), { ...data, ...(pl ? { place: pl } : {}), cat: f.cat, kind: f.cat === 'food' ? f.kind : '', by: t.me, ts: Date.now() });
@@ -2330,7 +2337,7 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
     else if (f.pay === '?') data.paid = true;
     else { data.paid = false; if (c) cAct = { del: true }; } }
   if (c && !(cAct && cAct.del)) data.cid = c.id; else if (old && old.cid && !c) data.cid = old.cid;   // Verweis nicht verlieren
-  const t = T; Bf = null; closeForm('#bform', undefined, f.id ? null : '#app [data-a="badd"]');
+  const t = T; Bf = null; closeForm('#bform', undefined, f.id ? `#app .bkc[data-id="${esc(f.id)}"]` : '#app [data-a="badd"]');
   try { const id = f.id || rid(16), b = writeBatch(db), now = Date.now();
     if (f.id && !old) return toast('Die Buchung gibt es nicht mehr');
     if (cAct && cAct.set) { if (c) b.set(tdoc(t.id, 'costs', c.id), { ...cAct.set, ...(c.dt ? { dt: c.dt } : {}), ts: c.ts, cby: c.cby, ets: now, eby: t.me });
@@ -2417,7 +2424,7 @@ async function saveCost() { const f = Cf; if (!f) return; const cur = fCur(f), f
       if (fr) { data.osh = sh; const e = {}; let k = 0; data.for.forEach(id => { e[id] = Math.round(sh[id] / r); k += e[id]; });   // in Euro umrechnen, Rundungsrest auf den größten Anteil
         const big = data.for.reduce((x, y) => e[y] > e[x] ? y : x); e[big] += amt - k; data.sh = e; } else data.sh = sh; }
     if (DAY_OK(f.dt) && f.dt !== today()) data.dt = f.dt; store.set('outbndr.cur.' + T.id, cur); }
-  const t = T; Cf = null; closeForm('#cform', undefined, f.id ? null : f.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]');
+  const t = T; Cf = null; closeForm('#cform', undefined, f.id ? `#app .krow[data-cid="${esc(f.id)}"]` : f.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]');
   try { if (f.id) { const old = t.costs.find(c => c.id === f.id); if (!old) return toast('Die Ausgabe gibt es nicht mehr');
       const cd = { ...data, dt: data.dt || (DAY_OK(f.dt) ? f.dt : ''), ts: old.ts, cby: old.cby, ets: Date.now(), eby: t.me }, bk = (t.books || []).find(x => x.cid === f.id);
       if (bk && (bk.amt !== data.amt || bk.title !== data.title)) { const b = writeBatch(db); b.set(tdoc(t.id, 'costs', f.id), cd); b.update(tdoc(t.id, 'books', bk.id), { amt: data.amt, title: data.title, ets: Date.now(), eby: t.me }); await wrote(b.commit(), 'Gespeichert'); }   // Buchung geht mit (Wunsch Lars 13.12.2026)
@@ -2782,8 +2789,8 @@ function menuBands(M) { const src = $('app'), r = src.getBoundingClientRect(), l
 function closeMenu(then) { const M = menu; if (!M || M.closing) return; M.c.remove();
   M.m.style.pointerEvents = 'none'; M.closing = true; cancelAnimationFrame(mraf); mraf = 0;
   const up = M.inn.classList.contains('up'); M.m.style.transformOrigin = '100% ' + (up ? '100%' : '0%');
-  M.inn.animate([{ filter: 'blur(0px)' }, { filter: 'blur(6px)' }], { duration: 110, fill: 'forwards' });
-  M.m.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.66)', opacity: 0 }], { duration: 120, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = () => {
+  if (!calm()) M.inn.animate([{ filter: 'blur(0px)' }, { filter: 'blur(6px)' }], { duration: 110, fill: 'forwards' });   // „Bewegung reduzieren“: nur ausblenden, nicht schrumpfen
+  M.m.animate([{ transform: 'none', opacity: 1 }, { transform: calm() ? 'none' : 'scale(.66)', opacity: 0 }], { duration: 120, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = () => {
     M.m.remove(); M.btn.classList.remove('hid'); if (menu === M) menu = null; }; }
 // Seitenwechsel aus dem Menü: Menü sofort weg, sonst ist es auf Safaris Foto für die Zurück-Geste noch zu sehen
 function dropMenu() { const M = menu; if (!M) return; M.c.remove(); M.m.remove(); M.btn.classList.remove('hid'); cancelAnimationFrame(mraf); mraf = 0; menu = null; }
