@@ -551,7 +551,7 @@ main.wash .seg2 button{color:rgba(255,255,255,.88)}main.wash .seg2 button.on{col
 .bkc .bft .bpr{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 10px;align-items:baseline}.bkc .bft .amt{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bkc .bcode{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 6px;margin:-1px 0;border-radius:7px;background:var(--fill);color:var(--tx);font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;vertical-align:baseline}
 .bkc .bcode svg{width:13px;height:13px;fill:none;stroke:var(--ac);stroke-width:2}.bkc .bcode::after{content:"";position:absolute;inset:-12px -4px}.bkc .bcode:active{filter:brightness(.85)}
-.bkc .bst{font-size:13px;color:var(--mu);white-space:nowrap}.bkc .bst.bin{align-self:center;display:flex}.bkc .bst.bin svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bkc .bst.o{color:var(--org);font-weight:600}
+.bkc .bst{font-size:13px;color:var(--mu);white-space:nowrap}.bkc .bst.o{color:var(--org);font-weight:600}
 .krow .dots.kd{align-self:flex-start;margin:-4px -6px 0 -2px}.krow.bk .bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow.bk .bl b{flex:1 1 0;min-width:min-content}.krow.bk .bl .amt{margin-left:auto}
 .bl{display:flex;align-items:baseline;gap:10px}.krow .bl b{flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;hyphens:manual}.bl .amt{flex:none}
 @media (max-width:350px){.bl{flex-wrap:wrap;column-gap:10px;row-gap:0}.krow .bl b{flex:1 1 0;min-width:min-content}.bl .amt{font-size:15px;margin-left:auto}}
@@ -2266,7 +2266,7 @@ function noteHTML(t) { t = String(t || ''); let h = '', i = 0;
   return h + esc(t.slice(i)); }
 function bookCard(b) { const k = bkOf(b), ic = `<span class="bic"><svg viewBox="0 0 24 24">${BKIND[k][2]}</svg></span>`, nt = DAY_OK(b.d1) && DAY_OK(b.d2) && b.d2 > b.d1 ? nights(b.d1, b.d2) : 0;
   const dots = `<button class="dots lq kd" type="button" aria-label="Mehr zu ${esc(b.title)}" data-menu="book">${DOTS}<span class="gl"></span></button>`;
-  const st = [b.ok === false && ['o', 'Nicht gebucht'], b.paid === false && ['o', 'Nicht bezahlt'], ].filter(Boolean).map(([c, t]) => `<span class="bst ${c}">${t}</span>`).join('') + (bCost(b) ? `<span class="bst bin" role="img" aria-label="In Ausgaben" title="In Ausgaben">${SV(MP.euro)}</span>` : '');   // „In Ausgaben“ als kleines Euro-Symbol, damit Notiz und Preis in eine Zeile passen (Lars 13.12.2026)
+  const st = [b.ok === false && ['o', 'Nicht gebucht'], b.paid === false && ['o', 'Nicht bezahlt'], ].filter(Boolean).map(([c, t]) => `<span class="bst ${c}">${t}</span>`).join('');   // „In Ausgaben“ ohne eigenes Zeichen (Lars 14.12.2026: Euro-Symbol sah aus wie ein Hinweis); nur Offenes steht da
   const ft = st || bAmt(b) ? `<div class="bft">${b.note ? `<span class="bn">${noteHTML(b.note)}</span>` : ''}<span class="bpr">${st}${bAmt(b) ? `<span class="amt">${eur(b.amt)}</span>` : ''}</span></div>` : b.note ? `<div class="bn1">${noteHTML(b.note)}</div>` : '';   // nur Notiz: kleine Zeile ohne Fußleiste (kompakt, Lars 13.12.2026)
   const when = DAY_OK(b.d1) ? dayName(b.d1) : '', tm = b.t1 ? (b.t2 ? b.t1 + '–' + b.t2 : b.t1 + ' Uhr') : '';
   let top, body = '';
