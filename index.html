@@ -1101,7 +1101,7 @@ function navTo(dir, fn) { const R = document.documentElement;
   const skip = e => { if (!e || e.name !== 'AbortError') console.error(e); }; vt.ready.catch(() => {}); vt.updateCallbackDone.catch(skip);   // schnelles Weitertippen bricht den Übergang ab: kein Fehler in der Konsole
   vt.finished.catch(() => {}).finally(() => { if (R.dataset.nav === dir) delete R.dataset.nav; navBusy = false; }); }
 function route() { noGlow(); const h = location.hash, d0 = lastHash == null ? null : depth(lastHash), d1 = depth(h); let dir;
-  if (d0 == null) { dir = ''; stack = [h]; }
+  if (d0 == null) { dir = ''; stack = started ? ['#/', h] : [h]; }
   else if (h === lastHash) dir = '';
   else if (stack.length > 1 && h === stack[stack.length - 2]) { dir = ownBack ? 'pop' : ''; stack.pop(); keepY = scrollMem[h] || 0; }
   else if (d1 > d0 || d1 === 2 && d0 === 2) { dir = 'push'; stack.push(h); }
@@ -1127,6 +1127,12 @@ function routeNow() {
   draw(true); scrollTo(0, keepY || 0); keepY = null; topTitle();
 }
 addEventListener('hashchange', route);
+// App öffnen: gleich in die laufende, sonst die nächste Reise (Wunsch Lars 24.12.2026). Die Startseite liegt im Verlauf darunter, Zurück führt dorthin.
+// Nicht bei Adressen mit Ziel (Einladung …), nicht beim Neuladen oder Zurückkommen auf die Startseite, nicht in Reisen, aus denen man entfernt wurde (out) oder bei denen die Anmeldung fehlt (re).
+let started = false;
+function startTrip() { const n = performance.getEntriesByType('navigation')[0]; if (!CFG || depth(location.hash) !== 0 || n && n.type !== 'navigate') return;
+  const t = heroOf(LS.get().filter(x => x && x.id && !x.out && !x.re)); if (!t) return;
+  history.replaceState(null, '', '#/'); history.pushState(null, '', '#/r/' + t.id); started = true; }
 
 /* ---------- Reise öffnen: erst prüfen, ob dieses Gerät dazugehört, dann live mitlesen ---------- */
 function closeTrip() { flushUndo(); if (T) { if (F || Cf || Rv || Bf) drafts[T.id] = { F, Cf, Rv, Bf, tab, foodView }; F = Cf = Rv = Bf = Pf = Ed = null; T.off.forEach(f => f()); T = null; cmOpen.clear(); shopOpen.clear(); kOpen.clear(); stopF = ''; sortF = { act: '', food: '' }; planPast = false; infoOpen = false; } }
@@ -1138,7 +1144,7 @@ async function openTrip(id) {
   try { t.stage = 'Anmeldung'; await ready; t.stage = 'Mitgliedschaft'; const mr = tdoc(id, 'members', uid), m = offline() ? await getDocFromCache(mr).catch(() => getDoc(mr)) : await getDoc(mr); if (T !== t) return; t.stage = 'Daten';   // ohne Netz: gespeicherte Mitgliedschaft
     if (!m.exists() || !m.data().pid) return needJoin(t);
     t.me = m.data().pid;
-    const fail = e => { if (T !== t) return; if (denied(e)) { if (t.st === 'ok') { t.st = 'gone'; t.off.forEach(f => f()); t.off = []; draw(); } else needJoin(t); } else { console.error(e); if (t.st === 'load') { t.st = 'err'; draw(); } else toast('Verbindung unterbrochen. Bitte die Seite neu laden.'); } };
+    const fail = e => { if (T !== t) return; if (denied(e)) { if (t.st === 'ok') { t.st = 'gone'; if (LS.one(id)) LS.add({ id, out: 1 }); t.off.forEach(f => f()); t.off = []; draw(); } else needJoin(t); } else { console.error(e); if (t.st === 'load') { t.st = 'err'; draw(); } else toast('Verbindung unterbrochen. Bitte die Seite neu laden.'); } };
     t.off.push(onSnapshot(tdoc(id), s => { if (!s.exists() || s.data().del) { t.st = 'gone'; LS.del(id); t.off.forEach(f => f()); t.off = []; return draw(); } t.info = s.data(); LS.add({ id, name: t.info.name, from: t.info.from, to: t.info.to, mood: moodOf(t.info.mood), icon: iconOf(t.info.mood, t.info.icon), dest: (t.info.stops || []).map(z => z && z.name).filter(Boolean).slice(0, 4).map(n => String(n).slice(0, 40)) }); setTabs(); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'people'), s => { t.people = {}; s.forEach(d => t.people[d.id] = d.data()); if (!t.people[t.me]) return needJoin(t); keepPeople(id, t); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'acts'), s => { t.acts = []; s.forEach(d => { if (!gone(d.id)) t.acts.push({ id: d.id, ...d.data() }); }); live(t); }, fail));
@@ -1151,7 +1157,7 @@ async function openTrip(id) {
 }
 // Für die Startseite merkt sich das Gerät Farben und Anfangsbuchstaben der Mitreisenden und den eigenen Namen (nur zum Anzeigen)
 function keepPeople(id, t) { const pp = Object.entries(t.people).sort((a, b) => (a[0] === t.me ? -1 : b[0] === t.me ? 1 : (a[1].ts || 0) - (b[1].ts || 0)));
-  LS.add({ id, me: String(t.people[t.me].name || '').slice(0, 24), pp: pp.slice(0, 6).map(([, p]) => [String(p.col || '#888').slice(0, 9), String(p.name || '?').trim().charAt(0).toUpperCase()]), pn: pp.length }); }
+  LS.add({ id, out: 0, re: 0, me: String(t.people[t.me].name || '').slice(0, 24), pp: pp.slice(0, 6).map(([, p]) => [String(p.col || '#888').slice(0, 9), String(p.name || '?').trim().charAt(0).toUpperCase()]), pn: pp.length }); }
 // Für den Platzhalter beim nächsten Öffnen: wie viele offene Aktivitäten, ob die Zeile mit Sortierung/Ziel-Filter erscheint (sonst schrumpft die Liste nach dem Laden)
 function keepActs(t) { const l = t.acts.filter(a => a.title && tabOf(a) === 'act'), open = l.filter(a => !a.done).length, st = (t.info.stops || []).filter(z => z && z.name).length;
   const o = LS.one(t.id) || {}, na = Math.min(open, 9), zr = open > 1 || st >= 2 && l.length > 0 ? 1 : 0; if (o.na !== na || o.zr !== zr) LS.add({ id: t.id, na, zr }); }
@@ -1161,7 +1167,7 @@ function selfHeal(o) { if (o.st !== 'load' || offline() || document.hidden) retu
   if (Date.now() - last < 12e4) return; try { sessionStorage.setItem('outbndr.rl', String(Date.now())); } catch (e) { return; } location.reload(); }
 function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); keepActs(t); migrate(t); if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Ausgaben', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
 // Gerät gehört (noch) nicht dazu: mit gemerktem Link zum Beitritt, sonst um den Link bitten
-function needJoin(t) { t.off.forEach(f => f()); t.off = []; const l = LS.one(t.id); if (l && l.tok) { T = null; go('#/e/' + t.id + '/' + l.tok); } else { t.st = 'nolink'; draw(); } }
+function needJoin(t) { t.off.forEach(f => f()); t.off = []; const l = LS.one(t.id); if (l) LS.add({ id: t.id, out: 1 }); if (l && l.tok) { T = null; go('#/e/' + t.id + '/' + l.tok); } else { t.st = 'nolink'; draw(); } }
 const areas = () => ({ food: true, shop: true, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}), book: true, plan: true, map: true });   // Buchungen immer: dort stehen Anreise und Unterkünfte
 const shopOn = () => { const a = areas(); return !!(a.food && a.shop); };   // Einkaufsliste gehört zu Essen, lässt sich aber einzeln ausschalten (fehlt das Feld: an)
 const stops = () => ((T && T.info && T.info.stops) || []).filter(s => s && s.name);
@@ -2816,7 +2822,7 @@ $('fab').addEventListener('click', () => { if (!T || T.st !== 'ok') return; noGl
   if (tab === 'plan') { tab = 'act'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); } go2(); });
 
 buildBar(); barReady = true; geo(); addEventListener('resize', () => { geo(); segPos(); });
-route();
+startTrip(); route();
 </script>
 </body>
 </html>
