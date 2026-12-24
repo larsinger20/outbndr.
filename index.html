@@ -337,7 +337,7 @@ main.rcl.mst{animation:none}
 .dlgb{width:min(300px,100%);padding:22px 18px 16px;border-radius:30px;color:var(--tx);background:var(--dlg);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--mrim),0 20px 60px rgba(0,0,0,.3);animation:dPop .26s cubic-bezier(.32,.72,0,1)}
 .dlgb b{display:block;font-size:17px;font-weight:600;line-height:1.29;margin:0 4px 4px}
 .dlgb p{margin:0 4px;font-size:15px;line-height:1.33}
-.dlgf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.dlgf.one{grid-template-columns:1fr}.dlgf.v{grid-template-columns:1fr}.dlgf.v [data-yes]{order:-1}   /* lange Knöpfe untereinander wie bei Apple, die Hauptaktion oben */
+.dlgf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.dlgf.one{grid-template-columns:1fr}.dlgf.v{grid-template-columns:1fr}.dlgf.v [data-yes]{order:-1}.dlgf [data-alt]{order:-1}   /* lange Knöpfe untereinander wie bei Apple, die Hauptaktion oben */
 .dlgf button{min-height:48px;border-radius:999px;font-size:17px;font-weight:600;background:var(--btn);color:var(--tx)}
 .dlgf .y{background:var(--acb);color:#fff}.dlgf .y.dz{background:var(--mrdb,var(--mrd));color:#fff}
 .dlg.out{animation:dOut .18s ease-in forwards}
@@ -915,14 +915,14 @@ function toast(t, undo) { flushUndo(); document.querySelector('.toast')?.remove(
   if (undo) { d.innerHTML = '<span></span><button type="button">Rückgängig</button>'; d.firstChild.textContent = t; d.querySelector('button').addEventListener('click', () => { if (!d.isConnected) return; clearTimeout(toastT); toastOut(d); undo(); }); } else d.textContent = t;
   document.body.append(d);
   clearTimeout(toastT); toastT = setTimeout(() => d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => d.remove(), undo ? 5000 : 2200); }
-function ask({ t, m = '', ok = 'OK', no = 'Abbrechen', danger = false, one = false }) {
+function ask({ t, m = '', ok = 'OK', no = 'Abbrechen', danger = false, one = false, alt = '' }) {   // alt: dritter Knopf dazwischen, liefert 'alt'; daneben tippen bleibt immer Abbrechen
   if (document.querySelector('.dlg:not(.out)')) return Promise.resolve(false);   // nie zwei Nachfragen übereinander
   return new Promise(res => {
-    document.body.insertAdjacentHTML('beforeend', `<div class="dlg"><div class="dlgb" role="alertdialog" aria-modal="true"><b>${esc(t)}</b>${m ? `<p>${esc(m)}</p>` : ''}<div class="dlgf${one ? ' one' : ok.length + no.length > 22 ? ' v' : ''}">${one ? '' : `<button type="button" data-no>${esc(no)}</button>`}<button type="button" class="y${danger ? ' dz' : ''}" data-yes>${esc(ok)}</button></div></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div class="dlg"><div class="dlgb" role="alertdialog" aria-modal="true"><b>${esc(t)}</b>${m ? `<p>${esc(m)}</p>` : ''}<div class="dlgf${one ? ' one' : alt || ok.length + no.length > 22 ? ' v' : ''}">${one ? '' : `<button type="button" data-no>${esc(no)}</button>`}<button type="button" class="y${danger ? ' dz' : ''}" data-yes>${esc(ok)}</button>${alt ? `<button type="button" class="alt" data-alt>${esc(alt)}</button>` : ''}</div></div></div>`);
     const d = document.body.lastElementChild, done = v => { document.removeEventListener('keydown', key); d.classList.add('out'); setTimeout(() => d.remove(), 190); res(v); };
     const key = e => { if (e.key === 'Escape') done(false); };
     document.addEventListener('keydown', key);
-    d.addEventListener('click', e => { if (e.target.closest('[data-yes]')) done(true); else if (e.target.closest('[data-no]') || e.target === d) done(false); });
+    d.addEventListener('click', e => { if (e.target.closest('[data-yes]')) done(true); else if (e.target.closest('[data-alt]')) done('alt'); else if (e.target.closest('[data-no]') || e.target === d) done(false); });
     d.querySelector('[data-yes]').focus({ preventScroll: true });
   });
 }
@@ -2361,8 +2361,16 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
     else { flash = id; b.set(tdoc(t.id, 'books', id), { ...data, by: t.me, ts: now }); }
     await wrote(b.commit(), f.id ? 'Gespeichert' : 'Eingetragen'); }
   catch (e) { console.error(e); toast(FAIL); if (T === t && !Bf) { Bf = f; draw(true); } } }
-function delBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; const t = T; Bf = null; formY = null; t.books = t.books.filter(y => y.id !== id);
-  softDel([id], () => deleteDoc(tdoc(t.id, 'books', id)), () => { if (T === t && !t.books.some(y => y.id === id)) t.books.push(x); }); }
+// Hängt eine Ausgabe an der Buchung, vorher fragen, ob sie mit soll (Wunsch Lars 24.12.2026); wer sie nicht löschen darf, erfährt, dass sie stehen bleibt
+async function delBook(id) { const t = T, c0 = bCost(t.books.find(y => y.id === id) || {}); let both = false;
+  if (c0 && areas().cost) { const v = await ask(canDelCost(c0) ? { t: 'Auch die Ausgabe löschen?', m: `Zu dieser Buchung stehen ${eur(c0.amt)} unter „Ausgaben“.`, ok: 'Beides löschen', alt: 'Nur die Buchung', danger: true }
+      : { t: 'Buchung löschen?', m: `Die Ausgabe über ${eur(c0.amt)} bleibt unter „Ausgaben“. Löschen kann sie nur, wer sie eingetragen oder bezahlt hat, oder ein Admin.`, ok: 'Löschen', danger: true });
+    if (!v || T !== t) return; both = v === true && canDelCost(c0); }
+  const x = t.books.find(y => y.id === id); if (!x) return; const c = both && t.costs.find(y => y.id === c0.id);
+  Bf = null; formY = null; t.books = t.books.filter(y => y !== x); if (c) t.costs = t.costs.filter(y => y !== c);
+  softDel(c ? [id, c.id] : [id], () => { const bd = () => deleteDoc(tdoc(t.id, 'books', id)); if (!c) return bd();
+    const b = writeBatch(db); b.delete(tdoc(t.id, 'books', id)); b.delete(tdoc(t.id, 'costs', c.id)); return b.commit().catch(bd); },   // Ausgabe inzwischen schon weg: dann nur die Buchung
+  () => { if (T !== t) return; if (!t.books.some(y => y.id === id)) t.books.push(x); if (c && !t.costs.some(y => y.id === c.id)) t.costs.push(c); }); }
 
 const legacy = i => ({ legs: (i.travel || []).filter(x => x && (x.kind || x.title)), stays: (i.stops || []).filter(x => x && x.stay && (x.stay.name || x.stay.link || x.stay.addr || x.stay.note)) });
 async function migrate(t) { const i = t.info, L = legacy(i); if (t.mig || (!L.legs.length && !L.stays.length) || !(t.people[t.me] || {}).admin || offline()) return; t.mig = true;
