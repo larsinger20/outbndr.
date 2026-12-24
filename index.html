@@ -173,6 +173,7 @@ a.txl::after{content:'';position:absolute;inset:-8px -4px}
 /* Beschriftungen in eigener Hülle (Felder nebeneinander, inp()) behalten den Abstand nach oben; nur ganz oben in einem Block keiner */
 :not(:first-child)>.fl:first-child,:not(:first-child)>div>.fl:first-child{margin-top:12px}
 :is(.f2,.rvf):first-child>div>.fl:first-child,:is(h1,h2,h3,.sub)+:is(.f2,.rvf)>div>.fl:first-child{margin-top:0}   /* beide Spalten gleich hoch */
+.form>.fl:first-child{margin-top:0}   /* ganz oben in der Kachel (Mein Profil, Reise bearbeiten) */
 .edw>.f2:first-child>div>.fl:first-child{margin-top:10px}   /* unter dem Namen des Ziels wie unter einer Überschrift (14) */
 .fi,select.fi,textarea.fi{display:block;width:100%;min-height:48px;padding:12px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--tx);font:17px/1.29 var(--font);outline:0;-webkit-appearance:none;appearance:none;margin:0}
 textarea.fi{min-height:92px;resize:none}
@@ -656,7 +657,7 @@ main.wash .mapb{background:var(--card)}
 main.wash .btn.g{background:var(--card)}
 main.wash :is(.form,.card,.rows,.dlg) .btn.g{background:var(--btn)}
 .btn[disabled],.btn.g[disabled],main.wash .btn[disabled]{background:var(--fill);color:color-mix(in srgb,var(--tx) 28%,transparent);opacity:1}   /* nicht verfügbar: grau wie bei Apple (gedämpft orange sah aus wie tippbar) */   /* in Formularen und Kacheln wieder grau getönt (sonst weiß auf weiß, ohne Kontur) */
-.krow .gr b{white-space:normal;overflow:visible}
+.krow .gr b{white-space:normal;overflow:visible}@media (max-width:350px){.krow .gr b{-webkit-hyphens:auto;hyphens:auto}}
 .txb svg{width:11px;height:7px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:4px;vertical-align:1px;transition:rotate .3s}
 .txb[aria-expanded=true] svg{rotate:180deg}
 .txb.sm{position:relative;min-height:0}.txb.sm::after{content:'';position:absolute;inset:-13px -8px}
@@ -927,7 +928,7 @@ function ask({ t, m = '', ok = 'OK', no = 'Abbrechen', danger = false, one = fal
 }
 
 /* ---------- Datum ---------- */
-const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const D = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => iso(new Date());
 const DAY_OK = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
@@ -1145,8 +1146,10 @@ async function openTrip(id) {
     if (!m.exists() || !m.data().pid) return needJoin(t);
     t.me = m.data().pid;
     const fail = e => { if (T !== t) return; if (denied(e)) { if (t.st === 'ok') { t.st = 'gone'; if (LS.one(id)) LS.add({ id, out: 1 }); t.off.forEach(f => f()); t.off = []; draw(); } else needJoin(t); } else { console.error(e); if (t.st === 'load') { t.st = 'err'; draw(); } else toast('Verbindung unterbrochen. Bitte die Seite neu laden.'); } };
-    t.off.push(onSnapshot(tdoc(id), s => { if (!s.exists() || s.data().del) { t.st = 'gone'; LS.del(id); t.off.forEach(f => f()); t.off = []; return draw(); } t.info = s.data(); LS.add({ id, name: t.info.name, from: t.info.from, to: t.info.to, mood: moodOf(t.info.mood), icon: iconOf(t.info.mood, t.info.icon), dest: (t.info.stops || []).map(z => z && z.name).filter(Boolean).slice(0, 4).map(n => String(n).slice(0, 40)) }); setTabs(); live(t); }, fail));
-    t.off.push(onSnapshot(tcol(id, 'people'), s => { t.people = {}; s.forEach(d => t.people[d.id] = d.data()); if (!t.people[t.me]) return needJoin(t); keepPeople(id, t); live(t); }, fail));
+    // Ohne Netz kennt das Gerät nur seinen Speicher: Fehlt dort etwas (Reise hier noch nie geöffnet), heißt das nicht „gelöscht“ oder „entfernt“. Vorher flog die Reise dann aus der Liste (24.12.2026)
+    const miss = () => { if (T === t && t.st === 'load') { t.st = 'err'; draw(); } };
+    t.off.push(onSnapshot(tdoc(id), s => { if (!s.exists() && s.metadata.fromCache) return miss(); if (!s.exists() || s.data().del) { t.st = 'gone'; LS.del(id); t.off.forEach(f => f()); t.off = []; return draw(); } t.info = s.data(); for (const k of ['stops', 'travel']) t.info[k] = Array.isArray(t.info[k]) ? t.info[k].filter(x => x && typeof x === 'object') : []; LS.add({ id, name: t.info.name, from: t.info.from, to: t.info.to, mood: moodOf(t.info.mood), icon: iconOf(t.info.mood, t.info.icon), dest: (t.info.stops || []).map(z => z && z.name).filter(Boolean).slice(0, 4).map(n => String(n).slice(0, 40)) }); setTabs(); live(t); }, fail));
+    t.off.push(onSnapshot(tcol(id, 'people'), s => { const pl = {}; s.forEach(d => pl[d.id] = d.data()); if (!pl[t.me] && s.metadata.fromCache) return miss(); t.people = pl; if (!t.people[t.me]) return needJoin(t); keepPeople(id, t); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'acts'), s => { t.acts = []; s.forEach(d => { if (!gone(d.id)) t.acts.push({ id: d.id, ...d.data() }); }); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'signups'), s => { t.sig = []; s.forEach(d => t.sig.push(d.data())); live(t); }, fail));
     t.off.push(onSnapshot(tcol(id, 'costs'), s => { t.costs = []; s.forEach(d => { if (!gone(d.id)) t.costs.push({ id: d.id, ...d.data() }); }); live(t); }, e => { if (T === t) { t.costs = []; live(t); } }));
@@ -1793,7 +1796,7 @@ function costHint(f) { if (!f.for.length) return 'Bitte wähle mindestens eine P
   if (!(amt > 0)) return 'Trag oben den ganzen Betrag ein, dann die Anteile.';
   let n = 0; for (const id of f.for) { const v = String((f.sh || {})[id] || '').trim(); if (v) { const x = parseAmt(v); if (!(x >= 0)) return 'Bitte Beträge so eingeben: 12,50'; n += x; } }
   return n === amt ? 'Passt genau.' : n < amt ? 'Noch ' + eur(amt - n) + ' offen' : eur(n - amt) + ' zu viel'; }
-function costForm() { const f = Cf, ppl = Object.entries(T.people).sort((a, b) => (b[0] === T.me) - (a[0] === T.me) || a[1].name.localeCompare(b[1].name, 'de'));
+function costForm() { const f = Cf, ppl = cfPpl(f);
   const opts = sel => ppl.map(([id, p]) => `<option value="${esc(id)}"${sel === id ? ' selected' : ''}>${esc(id === T.me ? p.name + ' (du)' : p.name)}</option>`).join('');
   if (f.pay) return `<div class="form" id="cform"><h3>Überweisung eintragen</h3><div class="f2"><div><label class="fl" for="cb">Von</label><select class="fi" id="cb" data-k="cb" data-o="cf" data-f="by">${opts(f.by)}</select></div><div><label class="fl" for="cto">An</label><select class="fi" id="cto" data-k="cto" data-o="cf" data-f="to">${opts(f.to)}</select></div></div><label class="fl" for="ca">Betrag in Euro</label><input class="fi" id="ca" data-k="ca" data-o="cf" data-f="amt" inputmode="decimal" placeholder="z. B. 25,00" value="${esc(f.amt)}">${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="cx">Abbrechen</button><button class="btn" type="button" data-a="csave">Speichern</button></div></div>`;
   return `<div class="form" id="cform"><h3>${f.id ? 'Ausgabe bearbeiten' : 'Neue Ausgabe'}</h3><label class="fl" for="ct">Wofür?</label><input class="fi" id="ct" data-k="ct" data-o="cf" data-f="t" maxlength="80" autocapitalize="sentences" placeholder="z. B. Einkauf Grillabend" value="${esc(f.t)}">
@@ -2027,8 +2030,8 @@ $('app').addEventListener('click', async e => {
   if (a === 'cadd') { Cf = { t: '', amt: '', dt: today(), by: T.me, for: Object.keys(T.people), cur: store.get('outbndr.cur.' + T.id, 'EUR') }; draw(true); openForm('#cform', '#ct'); return; }
   if (a === 'cpay') { const o = Object.keys(T.people).find(x => x !== T.me) || T.me; Cf = { pay: true, amt: '', by: T.me, to: o }; draw(true); openForm('#cform', '#ca'); return; }
   if (a === 'cx') { if (!await keepOrDrop(Cf)) return; return closeForm('#cform', () => { Cf = null; }, Cf && !Cf.id ? (Cf.pay ? '#app [data-a="cpay"]' : '#app [data-a="cadd"]') : Cf ? `#app .krow[data-cid="${esc(Cf.id)}"]` : null); }
-  if (a === 'bfall') return morph('#bform', () => { Bf.for = Bf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
-  if (a === 'call') return morph('#cform', () => { Cf.for = Cf.for.length === Object.keys(T.people).length ? [] : Object.keys(T.people); draw(true); });
+  if (a === 'bfall') return morph('#bform', () => { allOrNone(Bf, bfPpl(Bf)); draw(true); });
+  if (a === 'call') return morph('#cform', () => { allOrNone(Cf, cfPpl(Cf)); draw(true); });
   if (a === 'csave') return saveCost();
   if (a === 'cown') return morph('#cform', () => { Cf.own = !Cf.own; Cf.err = ''; draw(true); });
   if (a === 'cedit') return editCost(b.dataset.cid);
@@ -2296,7 +2299,12 @@ function bookCard(b) { const k = bkOf(b), ic = `<span class="bic"><svg viewBox="
   return `<div class="card bkc" data-bid="${esc(b.id)}" data-id="${esc(b.id)}"><div class="bt">${top}${dots}</div>${body || '<div style="height:8px"></div>'}${ft}</div>`; }
 // „Wer hat bezahlt?“ im Buchungs-Formular (Wunsch Lars 13.12.2026): mit Preis und Person entsteht beim Speichern gleich die Ausgabe (gleich geteilt), Preis-Änderungen gehen mit.
 // Bf.pay: '' = noch niemand, Personen-ID, '?' = als bezahlt markiert, ohne zu wissen von wem (ältere Buchungen). Bf.lock: Ausgabe gibt es, darf sie aber nicht ändern.
-const bPpl = () => Object.entries(T.people).sort((a, b) => (b[0] === T.me) - (a[0] === T.me) || a[1].name.localeCompare(b[1].name, 'de'));
+// Personen für „Wer hat bezahlt?“ und „Für wen?“: alle Mitreisenden, dazu Entfernte („Ehemalig“), die an dieser Ausgabe beteiligt sind.
+// Ohne sie zeigte das Formular einen falschen Zahler, und Speichern einer Buchung löschte die Ausgabe (24.12.2026)
+const formPpl = (f, c) => { const ex = [...new Set([f.by, f.to, f.pay, ...(f.for || []), ...(c ? [c.by, ...(c.for || [])] : [])])].filter(u => typeof u === 'string' && u && u !== '?' && !T.people[u]);
+  return Object.entries(T.people).sort((a, b) => (b[0] === T.me) - (a[0] === T.me) || String(a[1].name).localeCompare(String(b[1].name), 'de')).concat(ex.map(u => [u, P(u)])); };
+const cfPpl = f => formPpl(f, f.id && T.costs.find(c => c.id === f.id)), bfPpl = f => { const x = f.id && T.books.find(y => y.id === f.id); return formPpl(f, x && bCost(x)); };
+const allOrNone = (f, ppl) => { f.for = f.for.length === ppl.length ? [] : ppl.map(x => x[0]); };
 function bPayHint(f) { const amt = parseAmt(f.amt), x = f.id && T.books.find(y => y.id === f.id), c = x && bCost(x);
   if (f.lock) return 'Steht schon in „Ausgaben“. Preis und wer bezahlt hat ändern nur, wer die Ausgabe eingetragen oder bezahlt hat, und Admins.';
   if (f.pay === '?') return 'Als bezahlt markiert. Wähle, wer bezahlt hat, dann steht es auch in „Ausgaben“.';
@@ -2306,7 +2314,7 @@ function bPayHint(f) { const amt = parseAmt(f.amt), x = f.id && T.books.find(y =
   const own = c && shOf(c) && c.amt === amt && sameSet(c.for, f.for);
   return (c ? 'Steht so in „Ausgaben“' : 'Kommt so in „Ausgaben“') + (own ? ', mit eigenen Beträgen je Person.' : n === 1 ? '.' : `: ${eur(Math.round(amt / n))} pro Person.`) + (c && shOf(c) && !own ? ' Die eigenen Beträge je Person entfallen, es wird gleich geteilt.' : ''); }
 const sameSet = (a, b) => (a || []).length === (b || []).length && (a || []).every(x => (b || []).includes(x));
-function bPayHTML(f) { const ppl = bPpl(), dis = f.lock ? ' disabled' : '', who = f.pay && f.pay !== '?';
+function bPayHTML(f) { const ppl = bfPpl(f), dis = f.lock ? ' disabled' : '', who = f.pay && f.pay !== '?';
   return `<span class="fl">Wer hat bezahlt?</span><div class="ch pp" id="bpay"><button type="button" data-bpay=""${dis} class="${!f.pay ? 'on' : ''}" aria-pressed="${!f.pay}" style="padding-left:14px">Noch niemand</button>${ppl.map(([id, p]) => `<button type="button" data-bpay="${esc(id)}"${dis} class="${f.pay === id ? 'on' : ''}" aria-pressed="${f.pay === id}"><i style="background:${esc(p.col)}">${ini(p)}</i>${esc(id === T.me ? 'Du' : p.name)}</button>`).join('')}</div>
     ${who && !f.lock ? `<span class="fl">Für wen? <button class="txb sm" type="button" data-a="bfall" style="margin-left:6px">${(f.for || []).length === ppl.length ? 'Niemand' : 'Alle'}</button></span><div class="ch pp">${ppl.map(([id, p]) => `<button type="button" data-bfor="${esc(id)}" class="${f.for.includes(id) ? 'on' : ''}" aria-pressed="${f.for.includes(id)}"><i style="background:${esc(p.col)}">${ini(p)}</i>${esc(id === T.me ? 'Du' : p.name)}</button>`).join('')}</div>` : ''}
     <p class="hint" id="bphint">${esc(bPayHint(f))}</p>`; }
@@ -2335,10 +2343,10 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
   if (hotel) { put('addr', f.addr, 200); if (String(f.link || '').trim()) { const l = normLink(f.link); if (l === false) return bad('Der Link sieht nicht wie eine Internetadresse aus.'); if (l) data.link = l.slice(0, 500); }
     if (typeof f.lat === 'number' && typeof f.lng === 'number' && data.addr) { data.lat = f.lat; data.lng = f.lng; } }
   // Ausgabe dazu: mit Preis und Zahler anlegen bzw. mitändern, ohne entfernen (Wunsch Lars 13.12.2026)
-  const old = f.id ? T.books.find(x => x.id === f.id) : null, c = old && bCost(old), payer = areas().cost && f.pay && f.pay !== '?' && T.people[f.pay] ? f.pay : '';
+  const old = f.id ? T.books.find(x => x.id === f.id) : null, c = old && bCost(old), fp = new Set(bfPpl(f).map(x => x[0])), payer = areas().cost && fp.has(f.pay) ? f.pay : '';
   let cAct = null;   // null = Ausgabe bleibt, wie sie ist
   if (areas().cost && !f.lock) {
-    if (payer) { data.paid = true; if (amt > 0) { if (amt >= 10000000) return bad('Höchstens 99.999,99 € pro Ausgabe.'); const fo = (f.for || []).filter(u => T.people[u]); if (!fo.length) return bad('Bitte wähle, für wen.');
+    if (payer) { data.paid = true; if (amt > 0) { if (amt >= 10000000) return bad('Höchstens 99.999,99 € pro Ausgabe.'); const fo = (f.for || []).filter(u => fp.has(u)); if (!fo.length) return bad('Bitte wähle, für wen.');
         const cd = { title: data.title, amt, by: payer, for: fo }; if (c && shOf(c) && c.amt === amt && sameSet(c.for, fo)) { cd.sh = c.sh; if (c.osh) cd.osh = c.osh; } if (c && oCur(c) && c.amt === amt) Object.assign(cd, { cur: c.cur, oamt: c.oamt, rate: c.rate, ...(c.rd ? { rd: c.rd } : {}) }); /* fremde Währung bleibt, solange der Preis gleich bleibt */ cAct = { set: cd }; } else if (c) cAct = { del: true }; }
     else if (f.pay === '?') data.paid = true;
     else { data.paid = false; if (c) cAct = { del: true }; } }
@@ -2374,7 +2382,7 @@ async function migrate(t) { const i = t.info, L = legacy(i); if (t.mig || (!L.le
 function editCost(id) { const c = T.costs.find(x => x.id === id); if (!c) return; markSeen([c.id, c.ets ? c.id + ':' + c.ets : null].filter(Boolean)); const fo = oCur(c), osh = fo && shOf(c) && c.osh && c.for.every(u => Number.isInteger(c.osh[u])) ? c.osh : null;
   Cf = { id: c.id, t: c.title, amt: fo ? amtIn(c.oamt, c.cur) : (c.amt / 100).toFixed(2).replace('.', ','), dt: cDay(c), by: c.by, for: [...(c.for || [])], own: !!shOf(c), sh: shOf(c) ? Object.fromEntries(c.for.map(u => [u, fo ? (osh ? amtIn(osh[u], c.cur) : amtIn(Math.round(c.sh[u] * c.rate), c.cur)) : (c.sh[u] / 100).toFixed(2).replace('.', ',')])) : {}, ...(fo ? { cur: c.cur, rate: c.rate, rc: c.cur, rd: c.rd } : {}) }; draw(true); openForm('#cform'); return; }
 function editBook(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = { id: x.id, kind: bkOf(x), title: x.title || '', d1: x.d1 || '', d2: x.d2 || '', t1: x.t1 || '', t2: x.t2 || '', from: x.from || '', to: x.to || '', amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', ok: x.ok !== false, paid: x.paid !== false, note: x.note || '', addr: x.addr || '', link: x.link || '', ...(typeof x.lat === 'number' ? { lat: x.lat, lng: x.lng } : {}) };
-  const c = bCost(x); Object.assign(Bf, { pay: c ? c.by : x.paid !== false ? '?' : '', for: c ? (c.for || []).filter(u => T.people[u]) : Object.keys(T.people), lock: !!c && !canEditCost(c) }); if (!Bf.for.length) Bf.for = Object.keys(T.people);
+  const c = bCost(x); Object.assign(Bf, { pay: c ? c.by : x.paid !== false ? '?' : '', for: c ? [...(c.for || [])] : Object.keys(T.people), lock: !!c && !canEditCost(c) }); if (!Bf.for.length) Bf.for = Object.keys(T.people);
   draw(true); openForm('#bform'); return; }
 function seeCost(cid) { Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); tabSw = true; draw(true); const el = document.querySelector(`#app [data-cid="${CSS.escape(cid)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); } else scrollTo(0, 0); return; }
 function bookToCost(id) { const x = T.books.find(y => y.id === id); if (!x) return; Bf = null; formY = null; tab = 'cost'; mark(); XL.t = idx() * tw; XR.t = XL.t + tw; kick(); Cf = { t: x.title, amt: bAmt(x) ? (x.amt / 100).toFixed(2).replace('.', ',') : '', dt: today(), by: T.me, for: Object.keys(T.people), bid: x.id }; tabSw = true; draw(true); scrollTo(0, 0); openForm('#cform'); }
