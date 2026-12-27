@@ -11,7 +11,7 @@ Reiseplanung für Gruppen als Web-App: Link öffnen und los, keine Installation.
 
 ## Was Lars einmalig einrichtet (Anleitung kommt Schritt für Schritt)
 1. Neues Firebase-Projekt für outbndr (kostenlos) + Einstellungen für Anmeldung und Regeln
-2. ~~Google-Maps-Schlüssel~~ nicht mehr nötig (Karte und Ortssuche über OpenStreetMap)
+2. ~~Google-Maps-Schlüssel~~ vorhanden (Karte seit 17.11.2026, Ortssuche seit 27.12.2026 über Google)
 3. GitHub Pages für das Repository einschalten (erledigt; Adresse seit der Umbenennung: `larsinger20.github.io/outbndr./`)
 
 ## Etappen (jede für sich nutzbar, getestet, erst nach OK online)

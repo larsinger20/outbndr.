@@ -436,6 +436,7 @@ main.wash .seg2 button{color:rgba(255,255,255,.88)}main.wash .seg2 button.on{col
 .psug button:first-child{border-top:0}
 .psug button small{display:block;font-size:13px;color:var(--mu)}
 .psug svg,.pl svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.psug .pgm{padding:7px 14px 8px;font-size:12px;color:var(--mu);text-align:right;border-top:.5px solid var(--bd)}   /* Quellenangabe, verlangt Google */
 .psug .pz{padding:12px 14px;font-size:15px;color:var(--mu)}
 .chipl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chipx{display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;min-height:40px;border-radius:999px;background:var(--fill);font-size:15px;font-weight:600}
@@ -1025,7 +1026,7 @@ const PS = {};         // Ortssuche je Feld: { res, q }
 // Offene Formulare einer Reise bleiben beim Verlassen erhalten (auch bei Safaris Zurück-Geste) und sind beim nächsten Öffnen wieder da
 const drafts = {}; let restoreDraft = false;
 // Getipptes verwerfen nur nach Nachfrage (wie iOS „Änderungen verwerfen?“); Vergleich mit dem Stand beim Öffnen des Formulars
-const formSnap = o => JSON.stringify(o, (k, v) => ['err', 'derr', 'perr', 'o0', 'pq'].includes(k) ? undefined : v);
+const formSnap = o => JSON.stringify(o, (k, v) => ['err', 'derr', 'perr', 'o0', 'pq', 'lat', 'lng', 'gt'].includes(k) ? undefined : v);
 const isDirty = o => !!o && o.o0 != null && formSnap(o) !== o.o0;
 const baseline = o => { if (o && o.o0 == null) o.o0 = formSnap(o); };
 const keepOrDrop = o => isDirty(o) ? ask({ t: 'Änderungen verwerfen?', m: 'Was du eingegeben hast, geht dann verloren.', ok: 'Verwerfen', no: 'Weiter bearbeiten', danger: true }) : Promise.resolve(true);
@@ -1168,7 +1169,7 @@ function keepActs(t) { const l = t.acts.filter(a => a.title && tabOf(a) === 'act
 // nach 6 s einmal selbst neu laden, höchstens alle 2 Minuten, damit nichts im Kreis lädt
 function selfHeal(o) { if (o.st !== 'load' || offline() || document.hidden) return; let last = 0; try { last = +sessionStorage.getItem('outbndr.rl') || 0; } catch (e) {}
   if (Date.now() - last < 12e4) return; try { sessionStorage.setItem('outbndr.rl', String(Date.now())); } catch (e) { return; } location.reload(); }
-function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); keepActs(t); migrate(t); if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Ausgaben', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
+function live(t) { if (T !== t) return; if (t.info && t.people && t.acts && t.sig && t.costs) { t.st = 'ok'; draw(); keepActs(t); migrate(t); if (!t.geoT) t.geoT = setTimeout(() => { if (T === t) freshPlaces(t); }, 2500);   /* Buchungen kommen etwas später */ if (restoreDraft) showDraft(); maybeTour(); } else t.stage = 'Daten (' + [['Reise', t.info], ['Mitreisende', t.people], ['Vorschläge', t.acts], ['Stimmen', t.sig], ['Ausgaben', t.costs]].filter(x => !x[1]).map(x => x[0]).join(', ') + ')'; }
 // Gerät gehört (noch) nicht dazu: mit gemerktem Link zum Beitritt, sonst um den Link bitten
 function needJoin(t) { t.off.forEach(f => f()); t.off = []; const l = LS.one(t.id); if (l) LS.add({ id: t.id, out: 1 }); if (l && l.tok) { T = null; go('#/e/' + t.id + '/' + l.tok); } else { t.st = 'nolink'; draw(); } }
 const areas = () => ({ food: true, shop: true, cost: true, plan: true, map: true, ...((T && T.info && T.info.areas) || {}), book: true, plan: true, map: true });   // Buchungen immer: dort stehen Anreise und Unterkünfte
@@ -1230,7 +1231,7 @@ async function createTrip() { const w = Wz; if (w.busy) return; const me = w.me.
   if (!db) { w.err = 'outbndr ist noch nicht eingerichtet.'; return draw(true); }
   if (offline()) { w.err = OFFLINE; return draw(true); }
   w.busy = true; w.err = ''; draw(true);
-  try { await ready; const t = rid(20), tok = rid(24), pid = rid(12), ph = await hash(t, pid, w.pin), b = writeBatch(db), now = Date.now();
+  try { await geoWait(); await ready; const t = rid(20), tok = rid(24), pid = rid(12), ph = await hash(t, pid, w.pin), b = writeBatch(db), now = Date.now();
     const st = w.stops.map(s => cleanStop(s)), tr = w.travel ? [{ id: rid(8), kind: w.travel, title: 'Anreise', note: w.tnote.trim(), who: [] }] : [];
     b.set(tdoc(t), { name: w.name.trim(), from: w.from, to: w.from ? (w.to || w.from) : '', mood: w.mood, ...(w.icon ? { icon: w.icon } : {}), cby: uid, ts: now, areas: w.areas, stops: st, travel: tr });
     b.set(tdoc(t, 'invites', tok), { ts: now });
@@ -1245,6 +1246,7 @@ async function createTrip() { const w = Wz; if (w.busy) return; const me = w.me.
 // Stopp nur mit erlaubten Feldern speichern (kein Rest aus der Ortssuche)
 function cleanStop(s) { const o = { id: s.id || rid(8), name: String(s.name || '').trim().slice(0, 60), from: DAY_OK(s.from) ? s.from : '', to: DAY_OK(s.to) ? s.to : '' };
   if (typeof s.lat === 'number' && typeof s.lng === 'number') { o.lat = s.lat; o.lng = s.lng; }
+  if (GPID(s.pid)) { o.pid = s.pid; if (typeof s.gt === 'number') o.gt = s.gt; }
   const y = s.stay || {}, stay = { name: String(y.name || '').trim().slice(0, 80), link: normLink(y.link) || '', addr: String(y.addr || '').trim().slice(0, 120), note: String(y.note || '').trim().slice(0, 600) };
   if (typeof y.lat === 'number') { stay.lat = y.lat; stay.lng = y.lng; }
   if (stay.name || stay.link || stay.addr || stay.note) o.stay = stay; return o; }
@@ -1254,7 +1256,9 @@ async function share(t, tok, name) { const url = inviteUrl(t, tok);
 // Kopieren nicht möglich: Link markierbar zeigen
 function showLink(url) { ask({ t: 'Einladungs-Link', m: url, ok: 'Fertig', one: true }).then(() => {}); setTimeout(() => { const p = document.querySelector('.dlgb p'); if (p) { p.style.userSelect = p.style.webkitUserSelect = 'text'; p.style.wordBreak = 'break-all'; } }, 30); }
 
-/* ---------- Ortssuche (OpenStreetMap über Photon, ohne Schlüssel) ---------- */
+/* ---------- Ortssuche (Google Places, Wunsch Lars 27.12.2026; vorher OpenStreetMap über Photon) ----------
+   Vorschläge liefern Name + Kennung (pid), die Koordinaten kommen erst nach dem Auswählen (geoFill). Beides zählt bei Google als eine Sitzung (tok).
+   Google erlaubt, die Kennung dauerhaft zu speichern, Koordinaten nur 30 Tage: gt = Stand der Koordinaten, freshPlaces holt sie rechtzeitig neu. */
 let psT = 0, psCtl = null;
 function placeHTML(key, val, ph) { const r = PS[key];
   return `<div class="pf"><input class="fi" data-pk="${esc(key)}" data-k="pk-${esc(key)}" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="${esc(ph)}" value="${esc(val)}"><div class="psug" data-ps="${esc(key)}">${r ? psList(key) : ''}</div></div>`; }
@@ -1265,26 +1269,48 @@ function psList(key) { const r = PS[key]; if (!r) return ''; if (r.busy && !r.re
   const free = PSFREE(key) ? `<button type="button" data-pick="${esc(key)}" data-i="-1">${SY.plus}<span>„${esc(r.q)}“ hinzufügen<small>Ohne Kartenpunkt</small></span></button>` : '';
   if (r.err) return `<div class="pz">Ortssuche gerade nicht erreichbar.${free ? '' : ' Der Name wird trotzdem gespeichert.'}</div>` + free;
   if (!r.res.length) return r.q.length >= 3 ? `<div class="pz">Nichts gefunden.${free ? '' : ' Der Name wird so gespeichert.'}</div>` + free : '';
-  return r.res.map((x, i) => `<button type="button" data-pick="${esc(key)}" data-i="${i}">${SY.pin}<span>${esc(x.name)}<small>${esc(x.sub)}</small></span></button>`).join(''); }
-function near() { const s = (T && stops().find(x => typeof x.lat === 'number')) || (Wz && Wz.stops.find(x => typeof x.lat === 'number')); return s ? `&lat=${s.lat}&lon=${s.lng}` : ''; }
+  return r.res.map((x, i) => `<button type="button" data-pick="${esc(key)}" data-i="${i}">${SY.pin}<span>${esc(x.name)}<small>${esc(x.sub)}</small></span></button>`).join('') + '<div class="pgm" translate="no">Google Maps</div>'; }
+function near(key) { const ok = x => x && typeof x.lat === 'number', sid = key === 'fplace' && F ? F.stop : '', s = (T && (stops().find(x => x.id === sid && ok(x)) || stops().find(ok))) || null; return s ? { locationBias: { circle: { center: { latitude: +s.lat, longitude: +s.lng }, radius: 50000 } } } : {}; }
+const GPID = x => typeof x === 'string' && /^[A-Za-z0-9_-]{10,300}$/.test(x), GEOAGE = 28 * 864e5;
+async function gFetch(path, opt = {}) { const f = await fetch('https://places.googleapis.com/v1/' + path, { ...opt, headers: { 'X-Goog-Api-Key': GMAPS_KEY, ...(opt.headers || {}) } }); if (!f.ok) throw new Error('Google Places ' + f.status); return f.json(); }
+async function gSuggest(input, extra, signal) { const j = await gFetch('places:autocomplete', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input, languageCode: 'de', ...extra }) });
+  return (j.suggestions || []).map(x => x.placePrediction).filter(x => x && GPID(x.placeId)).map(x => { const f = x.structuredFormat || {}; return { name: (f.mainText || x.text || {}).text || input, sub: (f.secondaryText || {}).text || '', pid: x.placeId }; }); }
+async function gLoc(pid, tok) { const j = await gFetch('places/' + encodeURIComponent(pid) + '?languageCode=de' + (tok ? '&sessionToken=' + encodeURIComponent(tok) : ''), { headers: { 'X-Goog-FieldMask': 'location' }, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }), l = j.location || {};
+  if (typeof l.latitude !== 'number' || typeof l.longitude !== 'number') throw new Error('Google Places ohne Koordinaten'); return { lat: l.latitude, lng: l.longitude, gt: Date.now() }; }
+// Koordinaten zum gewählten Ort nachholen; Speichern wartet kurz darauf (geoWait). Klappt es nicht, bleibt der Ort ohne Kartenpunkt
+const geoP = new Set();
+function geoFill(o, x, same) { if (!x.pid) return; const p = gLoc(x.pid, x.tok).then(g => { if (!same || same()) Object.assign(o, g); }).catch(e => console.warn(e)).finally(() => { geoP.delete(p); draw(); }); geoP.add(p); }
+const geoWait = () => geoP.size ? Promise.race([Promise.all([...geoP]), new Promise(r => setTimeout(r, 4000))]) : null;
+// Koordinaten von Google, die bald 30 Tage alt sind, neu holen (je Öffnen der Reise einmal; nur was man selbst ändern darf)
+async function freshPlaces(t) { if (t.geo || offline()) return; t.geo = true; const old = g => typeof g === 'number' && Date.now() - g > GEOAGE, adm = !!(t.people[t.me] || {}).admin;
+  try {
+    for (const a of t.acts.filter(a => a.place && GPID(a.place.pid) && old(a.place.gt) && (adm || a.by === t.me))) { const g = await gLoc(a.place.pid), n = t.acts.find(x => x.id === a.id); if (T !== t) return; if (n && n.place && n.place.pid === a.place.pid) await updateDoc(tdoc(t.id, 'acts', a.id), { 'place.lat': g.lat, 'place.lng': g.lng, 'place.gt': g.gt }); }
+    // Buchungen: kein Feld für die Kennung (Regeln v7), darum über die gespeicherte Adresse
+    for (const b of (t.books || []).filter(b => gBook(b) && old(b.ets || b.ts))) { const x = (await gSuggest(b.addr, {}))[0]; if (!x) continue; const g = await gLoc(x.pid); if (T !== t) return; const n = t.books.find(y => y.id === b.id); if (n && n.addr === b.addr) await updateDoc(tdoc(t.id, 'books', b.id), { lat: g.lat, lng: g.lng, ets: g.gt }); }
+    const st = adm ? (t.info.stops || []).filter(s => s && GPID(s.pid) && old(s.gt)) : []; if (!st.length) return; const neu = {};
+    for (const s of st) neu[s.pid] = await gLoc(s.pid);
+    if (T !== t || (Ed && Ed.d)) return; await updateDoc(tdoc(t.id), { stops: t.info.stops.map(s => s && neu[s.pid] ? { ...s, ...neu[s.pid] } : s) });
+  } catch (e) { console.warn(e); } }
+// Buchung, deren Kartenpunkt von Google kommt (ältere stammen aus der früheren Ortssuche)
+const gBook = b => !!b.addr && typeof b.lat === 'number' && (b.ets || b.ts || 0) > 1798329600000;
 function placeSearch(key, q) { clearTimeout(psT); const r = PS[key] = PS[key] || { res: [] }; r.q = q.trim(); r.err = false;
   if (r.q.length < 3) { r.res = []; r.busy = false; return paintPs(key); }
   r.busy = true; paintPs(key);
   psT = setTimeout(async () => { psCtl && psCtl.abort(); psCtl = new AbortController();
-    try { const f = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(r.q)}&limit=6&lang=de${near()}`, { signal: psCtl.signal }); const j = await f.json();
-      r.res = (j.features || []).map(x => { const p = x.properties || {}, c = (x.geometry || {}).coordinates || [];
-        const sub = [p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city || p.town || p.village, p.state].filter((v, i, a) => v && a.indexOf(v) === i && v !== p.name).concat(p.country && p.country !== p.name ? [p.country] : []).join(', ');
-        return { name: p.name || p.street || p.city || r.q, sub, lat: c[1], lng: c[0], addr: [p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.postcode, p.city || p.town || p.village].filter(Boolean).join(', ') }; }).filter(x => typeof x.lat === 'number');
-      r.busy = false; paintPs(key); }
+    try { const sig = psCtl.signal, q = r.q; r.tok = r.tok || rid(32); const base = { sessionToken: r.tok };
+      // Ziele: zuerst nur Orte und Regionen, sonst (z. B. Gardasee) alles; Rest: bevorzugt rund ums Ziel der Reise
+      let l = PSFREE(key) ? await gSuggest(q, { ...base, includedPrimaryTypes: ['(regions)'] }, sig) : await gSuggest(q, { ...base, ...near(key) }, sig);
+      if (!l.length && PSFREE(key)) l = await gSuggest(q, base, sig);
+      r.res = l.map(x => ({ ...x, tok: r.tok })); r.busy = false; paintPs(key); }
     catch (e) { if (e.name === 'AbortError') return; r.busy = false; r.err = true; r.res = []; paintPs(key); } }, 320); }
 function paintPs(key) { const el = document.querySelector(`#app [data-ps="${CSS.escape(key)}"]`); if (el) el.innerHTML = psList(key); }
 // Auswahl übernehmen: je Feld ein Ziel
 function pickPlace(key, x) { delete PS[key];
-  if (key === 'wstop') { if (Wz.stops.length < MAXSTOPS) Wz.stops.push({ id: rid(8), name: x.name, lat: x.lat, lng: x.lng }); Wz.q = ''; }
-  else if (key === 'estop') { if (isDirty(Ed.d)) { keepOrDrop(Ed.d).then(ok => { if (ok) { Ed.d = null; pickPlace(key, x); } else draw(true); }); return; } if ((T.info.stops || []).length >= MAXSTOPS) return draw(true); Ed.d = { id: rid(8), name: x.name, lat: x.lat, lng: x.lng, from: '', to: '', stay: {} }; Ed.kind = 'stop'; Ed.isNew = true; Ed.open = Ed.d.id; Ed.derr = ''; Ed.q = ''; draw(true); openForm('#app .edw'); return; }
-  else if (key === 'fplace' && F) { F.place = { name: x.name, lat: x.lat, lng: x.lng, addr: x.addr || '' }; F.pq = x.name; }
-  else if (key === 'baddr' && Bf) { Bf.addr = [x.name, x.addr].filter(Boolean).join(', '); Bf.lat = x.lat; Bf.lng = x.lng; }
-  else if (key.startsWith('stay-') && Ed && Ed.d) { Ed.d.stay = { ...(Ed.d.stay || {}), addr: [x.name, x.addr].filter(Boolean).join(', '), lat: x.lat, lng: x.lng }; }
+  if (key === 'wstop') { if (Wz.stops.length < MAXSTOPS) { const s = { id: rid(8), name: x.name, ...(x.pid ? { pid: x.pid } : {}) }; Wz.stops.push(s); geoFill(s, x); } Wz.q = ''; }
+  else if (key === 'estop') { if (isDirty(Ed.d)) { keepOrDrop(Ed.d).then(ok => { if (ok) { Ed.d = null; pickPlace(key, x); } else draw(true); }); return; } if ((T.info.stops || []).length >= MAXSTOPS) return draw(true); Ed.d = { id: rid(8), name: x.name, ...(x.pid ? { pid: x.pid } : {}), from: '', to: '', stay: {} }; geoFill(Ed.d, x); Ed.kind = 'stop'; Ed.isNew = true; Ed.open = Ed.d.id; Ed.derr = ''; Ed.q = ''; draw(true); openForm('#app .edw'); return; }
+  else if (key === 'fplace' && F) { F.place = { name: x.name, addr: x.sub || '', ...(x.pid ? { pid: x.pid } : {}) }; geoFill(F.place, x); F.pq = x.name; }
+  else if (key === 'baddr' && Bf) { const f = Bf, ad = f.addr = [x.name, x.sub].filter(Boolean).join(', '); delete f.lat; delete f.lng; geoFill(f, x, () => f.addr === ad); }
+  else if (key.startsWith('stay-') && Ed && Ed.d) { Ed.d.stay = { ...(Ed.d.stay || {}), addr: [x.name, x.sub].filter(Boolean).join(', ') }; geoFill(Ed.d.stay, x); }
   draw(true); }
 
 /* ---------- Wetter (Open-Meteo, ohne Schlüssel): Gemerktes bis 24 h sofort, nach 30 Min. still auffrischen ---------- */
@@ -1517,14 +1543,16 @@ function formHTML() { const f = F, food = f.cat === 'food', days = tripDays(T.in
     <label class="fl" for="ft">${food ? 'Was gibt’s zu essen?' : 'Was steht an?'}</label><input class="fi" id="ft" data-k="ft" data-f="title" maxlength="80" autocomplete="off" autocapitalize="sentences" placeholder="${food ? 'z. B. Grillabend' : 'z. B. Bootstour'}" value="${esc(f.title)}">
     <label class="fl" for="fd">Beschreibung (wenn du magst)</label><textarea class="fi" id="fd" data-k="fd" data-f="desc" maxlength="2000" placeholder="Infos, Preis, Link …">${esc(f.desc)}</textarea>
     ${food ? `<span class="fl">Art</span><div class="ch">${[['cook', 'Kochen'], ['rest', 'Restaurant']].map(k => `<button type="button" data-kind="${k[0]}" class="${f.kind === k[0] ? 'on' : ''}" aria-pressed="${f.kind === k[0]}">${k[1]}</button>`).join('')}</div>` : ''}
-    <label class="fl">Wo? (wenn du magst)</label>${placeHTML('fplace', f.pq ?? (f.place ? f.place.name : ''), food ? 'z. B. Restaurant suchen' : 'Suchen …')}${f.place && f.place.lat != null ? `<p class="hint" style="margin-top:6px">${SY.pin.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px;fill:none;stroke:var(--ac);stroke-width:2"')} Auf der Karte: ${esc(f.place.name)}${f.place.addr ? ', ' + esc(f.place.addr) : ''}</p>` : ''}
+    <label class="fl">Wo? (wenn du magst)</label>${placeHTML('fplace', f.pq ?? (f.place ? f.place.name : ''), food ? 'z. B. Restaurant suchen' : 'Suchen …')}${f.place && (f.place.lat != null || f.place.pid) ? `<p class="hint" style="margin-top:6px">${SY.pin.replace('<svg', '<svg style="width:13px;height:13px;vertical-align:-2px;fill:none;stroke:var(--ac);stroke-width:2"')} Auf der Karte: ${esc(f.place.name)}${f.place.addr ? ', ' + esc(f.place.addr) : ''}</p>` : ''}
     ${st.length > 1 ? `<label class="fl" for="fs">Ziel</label><select class="fi" id="fs" data-k="fs" data-f="stop"><option value="">Egal wo</option>${st.map(s => `<option value="${esc(s.id)}"${f.stop === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
     <div class="f2"><div><label class="fl" for="fy">Tag</label><select class="fi" id="fy" data-k="fy" data-f="day"><option value="">Flexibel</option>${days.map(d => `<option value="${d}"${f.day === d ? ' selected' : ''}>${esc(dayName(d))}</option>`).join('')}${f.day && !days.includes(f.day) ? `<option value="${esc(f.day)}" selected>${esc(dayName(f.day))}</option>` : ''}</select></div>
     <div><label class="fl" for="fz">Tageszeit</label><select class="fi" id="fz" data-k="fz" data-f="time"><option value="">Flexibel</option>${TIMES.map(t => `<option${f.time === t ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
     ${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="btns two"><button class="btn g" type="button" data-a="fx">Abbrechen</button><button class="btn" type="button" data-a="fsave">${f.id === 'new' ? 'Vorschlagen' : 'Speichern'}</button></div></div>`; }
 // Orte öffnen in Google Maps (Wunsch Lars 13.11.2026): auf dem iPhone in der Google-Maps-App, falls installiert, sonst im Browser; auf Windows/Android ebenso
-const mapsUrl = p => 'https://www.google.com/maps/search/?api=1&query=' + (typeof p.lat === 'number' ? +p.lat + ',' + +p.lng : encodeURIComponent(p.name || ''));
-const dirUrl = d => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(String(d));
+// Mit Googles Kennung (pid) öffnet genau dieser Ort; ältere Vorschläge suchen nach Name + Adresse (statt nackter Koordinaten, Lars 27.12.2026), ohne beides bleibt der Punkt
+const placeTxt = (p, a) => { const s = a && (stops().find(x => x.id === a.stop) || (stops().length === 1 ? stops()[0] : null)), n = String(p.name || '').trim(), ad = String(p.addr || '').trim(); return [n, ad || (s && !n.toLowerCase().includes(s.name.toLowerCase()) ? s.name : '')].filter(Boolean).join(', '); };
+const mapsUrl = (p, a) => { const q = placeTxt(p, a), pid = GPID(p.pid); return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(!pid && typeof p.lat === 'number' && q === String(p.name || '').trim() ? +p.lat + ',' + +p.lng : q) + (pid ? '&query_place_id=' + p.pid : ''); };
+const dirUrl = (d, pid) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(String(d)) + (GPID(pid) ? '&destination_place_id=' + pid : '');
 function cardHTML(a, by) { const food = a.cat === 'food', ids = by[a.id] || [], mine = ids.includes(T.me), st = stops(), sname = a.stop && st.length > 1 ? (st.find(s => s.id === a.stop) || {}).name : '';
   const inf = [food && a.kind === 'cook' ? 'Kochen' : food && a.kind === 'rest' ? 'Restaurant' : '', sname, a.day ? dayName(a.day) : '', a.time || (a.day ? '' : 'Flexibel'), 'von ' + (a.by === T.me ? 'dir' : P(a.by).name)].filter(Boolean).join(' · ');
   const cms = Object.entries(a.cm || {}).filter(([, c]) => c && c.t).sort((x, y) => (x[1].ts || 0) - (y[1].ts || 0)), open = cmOpen.has(a.id), nCm = cmNew(a);
@@ -1532,7 +1560,7 @@ function cardHTML(a, by) { const food = a.cat === 'food', ids = by[a.id] || [], 
   let h = `<article class="card${a.done ? ' done' : ''}" data-id="${esc(a.id)}"${isNewAct(a) ? ' data-seen="1"' : ''}><div class="c">
     <div class="th"><h3>${esc(a.title)}${nw ? '<span class="nw">Neu</span>' : ''}</h3><button class="dots lq" type="button" aria-label="Mehr zu ${esc(a.title)}" data-menu="act">${DOTS}<span class="gl"></span></button></div>
     <p class="inf">${esc(inf)}</p>${a.desc ? `<p class="desc">${linkify(a.desc)}</p>` : ''}
-    ${a.place && a.place.name ? `<a class="pl" href="${esc(mapsUrl(a.place))}" target="_blank" rel="noopener">${SY.pin}<span>${esc(a.place.name)}</span></a>` : ''}
+    ${a.place && a.place.name ? `<a class="pl" href="${esc(mapsUrl(a.place, a))}" target="_blank" rel="noopener">${SY.pin}<span>${esc(a.place.name)}</span></a>` : ''}
     ${a.res && (a.res.t || a.res.p) ? `<div class="rsv">${SY.clock}<span>Reserviert${a.res.t ? ' · ' + esc(a.res.t) + ' Uhr' : ''}${a.res.p ? ' · ' + esc(a.res.p) + (a.res.p == 1 ? ' Person' : ' Personen') : ''}</span></div>` : ''}
     ${Rv && Rv.id === a.id ? `<div class="rvw"><div class="rvf"><div><label class="fl" for="rvt">Uhrzeit</label><input class="fi" id="rvt" type="time" data-k="rvt" data-o="rv" data-f="t" value="${esc(Rv.t)}"></div><div><label class="fl" for="rvp">Personen</label><input class="fi" id="rvp" type="number" inputmode="numeric" min="1" max="99" placeholder="z. B. 4" data-k="rvp" data-o="rv" data-f="p" value="${esc(Rv.p)}"></div></div>${Rv.err ? `<p class="err">${esc(Rv.err)}</p>` : ''}<div class="btns two"><button class="btn g s" type="button" data-a="rvx">Abbrechen</button><button class="btn s" type="button" data-a="rvsave">Speichern</button></div>${a.res ? '<button class="btn dz s" type="button" data-a="rvdel" style="margin-top:10px">Reservierung entfernen</button>' : ''}</div>` : ''}
     ${food && a.kind === 'cook' && !a.done && shopOn() ? shopBox(a) : ''}`;
@@ -2178,9 +2206,8 @@ async function wrote(p, msg, undo) { if (offline()) { toast(msg + ' · geht raus
 const goneMsg = () => { document.activeElement?.blur?.(); toast('Den Vorschlag gibt es nicht mehr'); draw(true); };
 const alive = id => T && T.acts && T.acts.some(a => a.id === id);
 async function saveAct() { const f = F; if (!f) return; const title = f.title.trim(); f.err = ''; if (!title) { f.err = f.cat === 'food' ? 'Bitte schreib, was es zu essen gibt.' : 'Bitte schreib, was ansteht.'; draw(true); return; }
-  const pl = f.place && f.place.name ? { name: f.place.name.slice(0, 80), ...(typeof f.place.lat === 'number' ? { lat: f.place.lat, lng: f.place.lng } : {}), ...(f.place.addr ? { addr: f.place.addr.slice(0, 120) } : {}) } : null;
   const t = T, data = { title, desc: f.desc.trim(), day: f.day, time: f.time, stop: f.stop || '' }; F = null; delete PS.fplace; closeForm('#form', undefined, f.id === 'new' ? '#app [data-a="add"]' : `#app [data-id="${esc(f.id)}"]`);   // sofort schließen: kein Doppelspeichern bei schlechtem Netz
-  try {
+  try { await geoWait(); const p = f.place, pl = p && p.name ? { name: p.name.slice(0, 80), ...(typeof p.lat === 'number' ? { lat: p.lat, lng: p.lng } : {}), ...(p.addr ? { addr: p.addr.slice(0, 120) } : {}), ...(GPID(p.pid) ? { pid: p.pid, ...(typeof p.gt === 'number' ? { gt: p.gt } : {}) } : {}) } : null;
     if (f.id === 'new') { const id = rid(16), b = writeBatch(db); flash = id; if (stopF && data.stop && data.stop !== stopF) stopF = '';   // Neues für ein anderes Ziel: Filter auf alle, sonst wäre es unsichtbar
       b.set(tdoc(t.id, 'acts', id), { ...data, ...(pl ? { place: pl } : {}), cat: f.cat, kind: f.cat === 'food' ? f.kind : '', by: t.me, ts: Date.now() });
       b.set(tdoc(t.id, 'signups', id + '_' + t.me), { act: id, pid: t.me });   // wer vorschlägt, ist automatisch dabei
@@ -2341,7 +2368,7 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
   if (ride) { if (/^\d\d:\d\d$/.test(f.t1 || '')) data.t1 = f.t1; if (/^\d\d:\d\d$/.test(f.t2 || '')) data.t2 = f.t2; put('to', f.to, 60); }
   put('from', f.from, 60); put('note', f.note, 300); if (amt > 0) data.amt = amt;
   if (hotel) { put('addr', f.addr, 200); if (String(f.link || '').trim()) { const l = normLink(f.link); if (l === false) return bad('Der Link sieht nicht wie eine Internetadresse aus.'); if (l) data.link = l.slice(0, 500); }
-    if (typeof f.lat === 'number' && typeof f.lng === 'number' && data.addr) { data.lat = f.lat; data.lng = f.lng; } }
+  }
   // Ausgabe dazu: mit Preis und Zahler anlegen bzw. mitändern, ohne entfernen (Wunsch Lars 13.12.2026)
   const old = f.id ? T.books.find(x => x.id === f.id) : null, c = old && bCost(old), fp = new Set(bfPpl(f).map(x => x[0])), payer = areas().cost && fp.has(f.pay) ? f.pay : '';
   let cAct = null;   // null = Ausgabe bleibt, wie sie ist
@@ -2352,7 +2379,8 @@ async function saveBook() { const f = Bf; if (!f) return; f.err = ''; const bad 
     else { data.paid = false; if (c) cAct = { del: true }; } }
   if (c && !(cAct && cAct.del)) data.cid = c.id; else if (old && old.cid && !c) data.cid = old.cid;   // Verweis nicht verlieren
   const t = T; Bf = null; closeForm('#bform', undefined, f.id ? `#app .bkc[data-id="${esc(f.id)}"]` : '#app [data-a="badd"]');
-  try { const id = f.id || rid(16), b = writeBatch(db), now = Date.now();
+  try { await geoWait(); if (hotel && typeof f.lat === 'number' && typeof f.lng === 'number' && data.addr) { data.lat = f.lat; data.lng = f.lng; }
+    const id = f.id || rid(16), b = writeBatch(db), now = Date.now();
     if (f.id && !old) return toast('Die Buchung gibt es nicht mehr');
     if (cAct && cAct.set) { if (c) b.set(tdoc(t.id, 'costs', c.id), { ...cAct.set, ...(c.dt ? { dt: c.dt } : {}), ts: c.ts, cby: c.cby, ets: now, eby: t.me });
       else { const cid = rid(16); b.set(tdoc(t.id, 'costs', cid), { ...cAct.set, ts: now, cby: t.me }); data.cid = cid; } }
@@ -2483,6 +2511,7 @@ async function saveDraft() { const e = Ed, d = e.d; if (!d) return; e.derr = '';
     else if (tf && d.from && d.from < tf || tt && d.to && d.to > tt || tt && d.from && d.from > tt || tf && d.to && d.to < tf) e.derr = `Bitte innerhalb des Reisezeitraums bleiben (${shortRange(tf, tt || tf)}).`;
     else if (y.link && normLink(y.link) === false) e.derr = 'Der Link sieht nicht wie eine Internetadresse aus.';
     if (e.derr) return draw(true);
+    const t0 = T; await geoWait(); if (T !== t0 || e.d !== d) return;
     const l = clone(T.info.stops || []), c = cleanStop(d), i = l.findIndex(z => z.id === d.id); i >= 0 ? (l[i] = c) : l.push(c);
     try { await updateDoc(tdoc(T.id), { stops: l }); delete PS['stay-' + d.id]; toast(e.isNew ? 'Hinzugefügt' : 'Gespeichert'); Object.assign(e, { kind: '', open: '', d: null, isNew: false }); draw(true); } catch (err) { console.error(err); e.derr = FAIL; draw(true); } return; }
   const x = { id: d.id, kind: KIND[d.kind] ? d.kind : 'auto', title: String(d.title || '').trim().slice(0, 60), from: String(d.from || '').trim().slice(0, 40), to: String(d.to || '').trim().slice(0, 40), date: DAY_OK(d.date) ? d.date : '', time: /^\d\d:\d\d$/.test(d.time || '') ? d.time : '', note: String(d.note || '').trim().slice(0, 300), who: (d.who || []).filter(id => T.people[id]) };
@@ -2562,7 +2591,7 @@ function menuFor(btn) { const k = btn.dataset.menu;
 /* ---------- Karte (Google Maps, Wunsch Lars 17.11.2026; vorher Leaflet + CARTO, die seit Nov. 2026 einen Schlüssel verlangen) ----------
    Schlüssel aus Lars' Google-Cloud-Projekt; er ist in der Seite sichtbar und darum bei Google auf larsinger20.github.io und die Maps JavaScript API beschränkt.
    Pins und Info-Kachel sind eigene HTML-Ebenen (OverlayView), damit sie wie die übrige App aussehen und keine Map-ID nötig ist. */
-const GMAPS_KEY = 'AIzaSyC3PGB_MNnTcbf5M8KrI2Hwjr5Uygw5bEM';   // von Lars (17.11.2026), bei Google auf larsinger20.github.io beschränkt
+const GMAPS_KEY = 'AIzaSyC3PGB_MNnTcbf5M8KrI2Hwjr5Uygw5bEM';   // von Lars (17.11.2026), bei Google auf larsinger20.github.io beschränkt; auch für die Ortssuche (Places API)
 let MAP = null, mapF = 'all', mapLayer = [], mapBtn = null, gmP = null, mapPop = null, GPin = null, mapErrd = false;
 // Dunkle Karte ohne Map-ID (Stil nach Googles Vorlage „Night“, ruhiger)
 const GDARK = [{ elementType: 'geometry', stylers: [{ color: '#1d1f22' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#1d1f22' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#8e9095' }] },
@@ -2622,12 +2651,12 @@ function paintMap(fit) { if (!MAP || !T || !GPin) return; closePop(); mapLayer.f
   const pin = (lat, lng, svg, cls, col, z, pop) => { const pos = new google.maps.LatLng(+lat, +lng); pts.push(pos);
     const m = new GPin(pos, `<div class="mpin ${cls}" style="${col ? '--c:' + col : ''}">${svg}</div>`, 'gpin', z, () => openPop(pos, pop)); m.setMap(MAP); mapLayer.push(m); };
   stops().forEach(s => { const y = s.stay || {}, lat = typeof y.lat === 'number' ? y.lat : s.lat, lng = typeof y.lat === 'number' ? y.lng : s.lng; if (typeof lat !== 'number') return;
-    pin(lat, lng, SY.house, 'home', '', 1, `<b>${esc(y.name || s.name)}</b>${esc(y.name ? s.name : 'Ziel')}${s.from ? ' · ' + esc(shortRange(s.from, s.to)) : ''}<div class="mpb"><a href="${esc(dirUrl(+lat + ',' + +lng))}" target="_blank" rel="noopener">Route ↗</a></div>`); });
-  BOOKS().filter(b => bkOf(b) === 'hotel' && typeof b.lat === 'number' && typeof b.lng === 'number').forEach(b => pin(b.lat, b.lng, SY.house, 'home', '', 1, `<b>${esc(b.title)}</b>${esc([b.from, DAY_OK(b.d1) ? shortRange(b.d1, DAY_OK(b.d2) ? b.d2 : b.d1) : ''].filter(Boolean).join(' · ') || 'Unterkunft')}<div class="mpb"><a href="${esc(dirUrl(+b.lat + ',' + +b.lng))}" target="_blank" rel="noopener">Route ↗</a></div>`));
+    pin(lat, lng, SY.house, 'home', '', 1, `<b>${esc(y.name || s.name)}</b>${esc(y.name ? s.name : 'Ziel')}${s.from ? ' · ' + esc(shortRange(s.from, s.to)) : ''}<div class="mpb"><a href="${esc(typeof y.lat !== 'number' && GPID(s.pid) ? dirUrl(s.name, s.pid) : dirUrl(+lat + ',' + +lng))}" target="_blank" rel="noopener">Route ↗</a></div>`); });
+  BOOKS().filter(b => bkOf(b) === 'hotel' && typeof b.lat === 'number' && typeof b.lng === 'number').forEach(b => pin(b.lat, b.lng, SY.house, 'home', '', 1, `<b>${esc(b.title)}</b>${esc([b.from, DAY_OK(b.d1) ? shortRange(b.d1, DAY_OK(b.d2) ? b.d2 : b.d1) : ''].filter(Boolean).join(' · ') || 'Unterkunft')}<div class="mpb"><a href="${esc(dirUrl(gBook(b) ? b.addr : +b.lat + ',' + +b.lng))}" target="_blank" rel="noopener">Route ↗</a></div>`));
   const list = T.acts.filter(a => a.title && a.place && typeof a.place.lat === 'number' && (mapF === 'all' ? areas().food || a.cat !== 'food' : mapF === 'mine' ? (by[a.id] || []).includes(T.me) : tabOf(a) === mapF));
   list.forEach(a => { const n = (by[a.id] || []).length;
     pin(a.place.lat, a.place.lng, a.cat === 'food' ? ICF.food.replace('class="f2"', '') : SY.pin, a.done ? 'done' : '', a.cat === 'food' ? '#c44d03' : '', 2,
-      `<b>${esc(a.title)}</b>${esc([a.place.name, a.day ? dayName(a.day) : '', a.done ? 'erledigt' : n ? n + (a.cat === 'food' ? ' Stimmen' : ' dabei') : ''].filter(Boolean).join(' · '))}<div class="mpb"><button type="button" data-mgo="${esc(a.id)}">Zum Vorschlag</button><a href="${esc(dirUrl(+a.place.lat + ',' + +a.place.lng))}" target="_blank" rel="noopener">Route ↗</a></div>`); });
+      `<b>${esc(a.title)}</b>${esc([GPID(a.place.pid) ? '' : a.place.name, a.day ? dayName(a.day) : '', a.done ? 'erledigt' : n ? n + (a.cat === 'food' ? ' Stimmen' : ' dabei') : ''].filter(Boolean).join(' · '))}<div class="mpb"><button type="button" data-mgo="${esc(a.id)}">Zum Vorschlag</button><a href="${esc(GPID(a.place.pid) ? dirUrl(placeTxt(a.place, a), a.place.pid) : dirUrl(+a.place.lat + ',' + +a.place.lng))}" target="_blank" rel="noopener">Route ↗</a></div>`); });
   const none = T.acts.filter(a => a.title && !a.done && a.place && a.place.name && typeof a.place.lat !== 'number').length;
   $('mnote').hidden = pts.length && !none; $('mnote').textContent = !pts.length ? 'Noch keine Orte. Beim Vorschlagen einen Ort aus der Suche wählen, dann erscheint er hier.' : none === 1 ? '1 Ort ohne Kartenpunkt' : none + ' Orte ohne Kartenpunkt';
   if (fit) { if (pts.length > 1) { const bd = new google.maps.LatLngBounds(); pts.forEach(p => bd.extend(p)); MAP.fitBounds(bd, { top: 80, bottom: 190, left: 56, right: 56 }); google.maps.event.addListenerOnce(MAP, 'idle', () => { if (MAP.getZoom() > 15) MAP.setZoom(15); }); }
